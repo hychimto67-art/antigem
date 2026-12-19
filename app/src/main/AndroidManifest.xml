@@ -198,8 +198,8 @@
         <activity-alias
             android:name=".ClassicTermAlias"
             android:targetActivity=".TerminalActivity"
-            android:icon="@mipmap/ic_termux_launcher"
-            android:roundIcon="@mipmap/ic_termux_launcher_round"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
             android:label="@string/termux_name"
             android:theme="@style/Theme.Gemini"
             android:enabled="false"
@@ -246,7 +246,7 @@
             android:name=".data.netcap.NetcapTileService"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/ic_tile_capture"
+            android:icon="@mipmap/ic_launcher"
             android:label="@string/interceptor_name"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -411,7 +411,7 @@
         <service
             android:name="ai.antigem.data.jarvis.JarvisTileService"
             android:exported="true"
-            android:icon="@drawable/ic_jarvis_mic"
+            android:icon="@mipmap/ic_launcher"
             android:label="Jarvis"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -433,7 +433,7 @@
         <service
             android:name="ai.antigem.data.voice.VoiceCallTileService"
             android:exported="true"
-            android:icon="@drawable/ic_voice_call"
+            android:icon="@mipmap/ic_launcher"
             android:label="Voice call"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
