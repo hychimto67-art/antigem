@@ -185,7 +185,7 @@ android {
 
     // the glibc runtime of this build's CPU (assets/glibc-min-<abi>.tar.xz)
     sourceSets.getByName("main").assets.srcDir("src/abi/$targetAbi/assets")
-    // a beta release is "AntiGem Beta" on the home screen (src/beta/res); debug builds stay "Liên Quân MAX"
+    // a beta release is "AntiGem Beta" on the home screen (src/beta/res); debug builds stay "Antigravity"
     if (isBetaBuild) sourceSets.getByName("release").res.srcDir("src/beta/res")
 
     signingConfigs {
@@ -1145,7 +1145,7 @@ androidComponents {
         variant.sources.kotlin?.addGeneratedSourceDirectory(generateStrings, GenerateStringsTask::outputDir)
         variant.sources.kotlin?.addGeneratedSourceDirectory(generateSettingsIndex, GenerateSettingsIndexTask::outputDir)
 
-        // Debug builds are their own app, ai.antidev ("Liên Quân MAX"), so they install next to the release one. It must
+        // Debug builds are their own app, ai.antidev ("Antigravity"), so they install next to the release one. It must
         // have the length of com.termux (10): the Termux packages are rewritten for it byte for byte.
         // TEMPORARY: x86_64 debug builds stay ai.antigem while the x86_64 rootfs is made on the emulator (its backup
         // must have ai.antigem paths). Remove `&& !isX86` once that rootfs is hosted.
