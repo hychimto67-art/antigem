@@ -161,7 +161,7 @@ android {
     compileSdkMinor = 1
     ndkVersion = libs.versions.androidNdk.get()
     defaultConfig {
-        applicationId = "ai.antigem"
+        applicationId = "ai.antigem.antigravity"
         minSdk = 24
         targetSdk = 28
         versionCode = appVersionCode
