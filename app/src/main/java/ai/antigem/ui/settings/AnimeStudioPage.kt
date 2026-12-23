@@ -4,7 +4,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -65,7 +70,7 @@ import java.io.File
  * `en.json`, and all controls keep a >= 44dp touch target.
  */
 @Composable
-fun AnimeStudioPage(cardBg: Color, cardBorder: BorderStroke) {
+fun AnimeStudioPage(cardBg: Color, cardBorder: BorderStroke, onOpenWebStudio: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by AnimeThemeEngine.state.collectAsState()
@@ -73,6 +78,10 @@ fun AnimeStudioPage(cardBg: Color, cardBorder: BorderStroke) {
     val celShape = RoundedCornerShape(14.dp)
     val celBorder = BorderStroke(1.dp, tokens.accent.copy(alpha = 0.28f))
     var presetName by remember { mutableStateOf("") }
+    var shortcutBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var shortcutName by remember { mutableStateOf("") }
+    var shortcutCircle by remember { mutableStateOf(true) }
+    var shortcutMsg by remember { mutableStateOf<String?>(null) }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch { AnimeThemeEngine.importFromUri(context, uri, VaultKind.BACKGROUND) }
@@ -85,6 +94,18 @@ fun AnimeStudioPage(cardBg: Color, cardBorder: BorderStroke) {
     }
     val presetPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch { AnimeThemeEngine.importPreset(context, uri) }
+    }
+    val shortcutPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch {
+            val bmp = ai.antigem.ui.anime.AnimeShortcutStudio.loadBitmap(context, uri)
+            if (bmp != null) shortcutBitmap = bmp
+        }
+    }
+    val sfxDonePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch { AnimeThemeEngine.importFromUri(context, uri, VaultKind.SFX_DONE) }
+    }
+    val sfxErrorPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch { AnimeThemeEngine.importFromUri(context, uri, VaultKind.SFX_ERROR) }
     }
 
     Column(
@@ -372,6 +393,150 @@ fun AnimeStudioPage(cardBg: Color, cardBorder: BorderStroke) {
             }
         }
 
+        // 6. 2-second home-screen shortcut (local picture + round/square crop + free name)
+        SearchableSetting(SettingsSection.ANIME_STUDIO, L.animeStudio.shortcut, hint = L.animeStudio.shortcutHint) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(celShape)
+                    .background(cardBg)
+                    .border(celBorder, celShape)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    L.animeStudio.shortcut,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(68.dp)
+                            .clip(RoundedCornerShape(if (shortcutCircle) 50 else 16))
+                            .background(tokens.surfaceGlass)
+                            .border(celBorder, RoundedCornerShape(if (shortcutCircle) 50 else 16)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val bmp = shortcutBitmap
+                        if (bmp != null) {
+                            Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = L.animeStudio.shortcutPreview,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Text(L.animeStudio.shortcutPreview, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(
+                            onClick = { shortcutPicker.launch("image/*") },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) { Text(L.animeStudio.pickIcon, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            TogglePill(L.animeStudio.circle, shortcutCircle, Modifier.weight(1f)) { shortcutCircle = true }
+                            TogglePill(L.animeStudio.rounded, !shortcutCircle, Modifier.weight(1f)) { shortcutCircle = false }
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = shortcutName,
+                    onValueChange = { shortcutName = it.take(28) },
+                    label = { Text(L.animeStudio.shortcutName) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = {
+                        val bmp = shortcutBitmap
+                        if (bmp == null) {
+                            shortcutMsg = L.animeStudio.pinnedFail
+                        } else {
+                            val ok = ai.antigem.ui.anime.AnimeShortcutStudio.pin(context, shortcutName, bmp, shortcutCircle)
+                            shortcutMsg = if (ok) L.animeStudio.pinnedOk else L.animeStudio.pinnedFail
+                        }
+                    },
+                    enabled = shortcutBitmap != null,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) { Text(L.animeStudio.pinShortcut) }
+                if (shortcutMsg != null) {
+                    Text(shortcutMsg!!, fontSize = 12.sp, color = tokens.accent)
+                }
+                Text(
+                    L.animeStudio.shortcutHint,
+                    fontSize = 11.5.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+            }
+        }
+
+        // 7. Chibi mascot, local SFX and quick actions
+        SearchableSetting(SettingsSection.ANIME_STUDIO, L.animeStudio.chibiTitle, hint = L.animeStudio.chibiDesc) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(celShape)
+                    .background(cardBg)
+                    .border(celBorder, celShape)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    L.animeStudio.chibiTitle,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable { AnimeThemeEngine.setChibiEnabled(!state.chibiEnabled) },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(L.animeStudio.chibiEnabled, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                    Switch(checked = state.chibiEnabled, onCheckedChange = { AnimeThemeEngine.setChibiEnabled(it) })
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable { AnimeThemeEngine.setSfxMuted(!state.sfxMuted) },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(L.animeStudio.chibiMuted, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                    Switch(checked = state.sfxMuted, onCheckedChange = { AnimeThemeEngine.setSfxMuted(it) })
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { sfxDonePicker.launch("audio/*") },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) { Text(L.animeStudio.sfxDone, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    OutlinedButton(
+                        onClick = { sfxErrorPicker.launch("audio/*") },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) { Text(L.animeStudio.sfxError, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+                Text(L.animeStudio.quickButtons, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val toggleQuick = { key: String ->
+                        val cur = state.chibiQuick
+                        AnimeThemeEngine.setChibiQuick(if (key in cur) cur - key else cur + key)
+                    }
+                    TogglePill(L.animeStudio.quickStudio, "studio" in state.chibiQuick, Modifier.weight(1f)) { toggleQuick("studio") }
+                    TogglePill(L.animeStudio.quickWebStudio, "webstudio" in state.chibiQuick, Modifier.weight(1f)) { toggleQuick("webstudio") }
+                    TogglePill(L.animeStudio.quickHide, "hide" in state.chibiQuick, Modifier.weight(1f)) { toggleQuick("hide") }
+                }
+                OutlinedButton(
+                    onClick = { onOpenWebStudio() },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) { Text(L.animeStudio.openStudio) }
+            }
+        }
+
         // Status line (import error, SFX path, etc.)
         if (state.busy) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -436,5 +601,30 @@ private fun PaletteSwatches(accent: Color, codeBg: Color, codeText: Color, ok: C
                     .border(BorderStroke(1.dp, LocalAnimeTheme.current.accent.copy(alpha = 0.28f)), RoundedCornerShape(10.dp))
             )
         }
+    }
+}
+
+
+@Composable
+private fun TogglePill(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val tokens = LocalAnimeTheme.current
+    Box(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) tokens.accent.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+            .border(BorderStroke(1.dp, tokens.accent.copy(alpha = if (selected) 0.8f else 0.28f)), RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

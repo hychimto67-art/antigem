@@ -27,7 +27,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.isSp
 import androidx.compose.ui.unit.sp
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
@@ -182,8 +181,8 @@ fun animeScalingTypography(
     fun androidx.compose.ui.text.TextStyle.fix(): androidx.compose.ui.text.TextStyle {
         var t = if (family != null) copy(fontFamily = family) else this
         if (scale != 1f) {
-            if (t.fontSize.isSp) t = t.copy(fontSize = (t.fontSize.value * scale).sp)
-            if (t.lineHeight.isSp) t = t.copy(lineHeight = (t.lineHeight.value * scale).sp)
+            if (t.fontSize != androidx.compose.ui.unit.TextUnit.Unspecified) t = t.copy(fontSize = (t.fontSize.value * scale).sp)
+            if (t.lineHeight != androidx.compose.ui.unit.TextUnit.Unspecified) t = t.copy(lineHeight = (t.lineHeight.value * scale).sp)
         }
         return t
     }

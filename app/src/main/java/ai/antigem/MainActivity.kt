@@ -216,6 +216,8 @@ class MainActivity : ComponentActivity() {
             }
             // the startup splash follows the app's own light / dark mode
             LaunchedEffect(themeMode) { ai.antigem.theme.ThemeManager.syncSystemNightMode(themeMode) }
+            // local chime cues (done / error) warm up off the main thread so the first cue has no load hitch
+            LaunchedEffect(Unit) { ai.antigem.ui.anime.AnimeSfx.preload(this@MainActivity) }
 
             val requestedMode by chatViewModel.requestedViewMode.collectAsState()
             val initialViewMode = remember {
@@ -1251,6 +1253,37 @@ class MainActivity : ComponentActivity() {
                                         onClick = { showNetworkInspectorDialog = true }
                                     )
                                 }
+
+                                // Anime Studio chibi mascot: in-app Compose overlay (never SYSTEM_ALERT_WINDOW), drag to move,
+                                // auto-shifts above the IME, poses follow ChibiStateCoordinator's StateFlow mapping.
+                                run {
+                                    val animeState by ai.antigem.theme.AnimeThemeEngine.state.collectAsState()
+                                    val chibiScope = rememberCoroutineScope()
+                                    val chibiFlow = remember(chatViewModel) {
+                                        ai.antigem.ui.anime.ChibiStateCoordinator.observe(
+                                            chibiScope,
+                                            chatViewModel.activeAgent,
+                                            chatViewModel.isStreaming,
+                                            chatViewModel.isCurrentChatActivelyRunning,
+                                            chatViewModel.conversationError
+                                        )
+                                    }
+                                    val chibiState by chibiFlow.collectAsState()
+                                    ai.antigem.ui.anime.ChibiOverlay(
+                                        state = chibiState,
+                                        enabled = animeState.chibiEnabled,
+                                        quickActions = animeState.chibiQuick,
+                                        onOpenStudio = {
+                                            chatViewModel.requestViewMode("CHAT")
+                                            chatViewModel.requestSettingsSection("ANIME_STUDIO")
+                                        },
+                                        onToggleWebStudio = { ai.antigem.ui.webstudio.WebDevStudioState.toggle() },
+                                        onHide = { ai.antigem.theme.AnimeThemeEngine.setChibiEnabled(false) }
+                                    )
+                                }
+
+                                // Mobile Web Dev Studio: in-app split/floating WebView host (no new Activity; chat stays alive)
+                                ai.antigem.ui.webstudio.WebDevStudioHost()
 
                                 // The floating pet (Gemmy and friends: drag/fling, tap, double-tap, long-press menu; reacts to the
                                 // agent working). Shown after its one-time intro was answered and while on in Settings → Pets.

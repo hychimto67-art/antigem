@@ -43,17 +43,17 @@
 - [x] Scroll-to-dismiss IME on Chat and Team Chat lists: `rememberDismissImeOnScroll()` uses `nestedScroll` + `NestedScrollSource.UserInput` only, 10dp threshold, once per gesture, checks `WindowInsets.ime.getBottom() > 0`, calls keyboard hide + clearFocus, returns Offset.Zero (never consumes).
 
 ## Phase 2 — 2-Second Icon/Name Studio, Chibi & Personalization
-- [ ] Home-screen shortcut in 2 seconds via `ShortcutManagerCompat.requestPinShortcut` with free image + crop + free label.
-- [ ] 2D Chibi at screen corner: drag & drop, quick toggle, local sprite swap by AI state (`IDLE/THINKING/CODING/SUCCESS/ERROR`).
-- [ ] `SoundPool` cues for completion and error.
-- [ ] Customizable toolbar and quick toggle buttons.
+- [x] Home-screen shortcut in 2 seconds via `ShortcutManagerCompat.requestPinShortcut` with free image + crop (round / rounded square) + free label (`ui/anime/AnimeShortcutStudio.kt`, card in Anime Studio settings).
+- [x] 2D Chibi at screen corner: drag & drop, quick toggle, local Compose-drawn poses by AI state (`IDLE/THINKING/CODING/SUCCESS/ERROR`) via standalone `ChibiStateCoordinator`; in-app overlay in `MainActivity` root Box (no `SYSTEM_ALERT_WINDOW`), `WindowInsets.ime` avoidance, pauses animation on IME/WebView.
+- [x] `SoundPool` cues for completion and error (`ui/anime/AnimeSfx.kt`, local imported WAV/OGG or generated local chime, mute switch).
+- [x] Customizable quick toggle buttons (chibi quick actions configurable in Anime Studio: Studio / WebDevStudio / Hide).
 
 ## Phase 3 — Mobile Web Dev Studio
-- [ ] Split screen layouts (35/65, 50/50, 70/30) + floating WebView window.
-- [ ] One-tap dev server bar (Start/Restart/Stop/change port).
-- [ ] Bundled offline `eruda.min.js` + JS bridge collecting runtime/console errors with one-tap "Send Error to AI".
-- [ ] Viewport presets Mobile/Tablet/Desktop + capture WebView screenshot directly into chat composer.
-- [ ] Code-symbol extra key row on keyboard + Visual Diff Viewer.
+- [x] Split screen layouts (35/65, 50/50, 70/30) + draggable floating mini-preview; same WebView moved via `movableContentOf` (old parent detached before attach), hosted in `MainActivity` root Box (no new Activity).
+- [x] One-tap dev server bar (Start/Restart/Stop, auto next free 127.0.0.1 port, editable port + folder) — `StudioDevServer` local static server.
+- [x] Bundled offline `eruda.js` toggle + JS bridge collecting `window.onerror` / `unhandledrejection` / `console.error` with one-tap "Send Error to AI".
+- [x] Viewport presets Mobile 390px / Tablet 768px / Desktop 1280px + UA; capture WebView screenshot attached straight into chat composer.
+- [x] Code-symbol extra key row above the keyboard + Visual Diff Viewer (baseline snapshot at server start, `UnifiedDiffViewer`).
 
 ## Phase 4 — Audit & Polish
 - [ ] Measure RAM/FPS while GIF background + dev server + WebView run together.
