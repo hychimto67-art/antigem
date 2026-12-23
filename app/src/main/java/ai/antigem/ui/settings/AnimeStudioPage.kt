@@ -436,7 +436,7 @@ fun AnimeStudioPage(cardBg: Color, cardBorder: BorderStroke, onOpenWebStudio: ()
                             onClick = { shortcutPicker.launch("image/*") },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) { Text(L.animeStudio.pickIcon, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TogglePill(L.animeStudio.circle, shortcutCircle, Modifier.weight(1f)) { shortcutCircle = true }
                             TogglePill(L.animeStudio.rounded, !shortcutCircle, Modifier.weight(1f)) { shortcutCircle = false }
                         }
@@ -521,7 +521,7 @@ fun AnimeStudioPage(cardBg: Color, cardBorder: BorderStroke, onOpenWebStudio: ()
                     ) { Text(L.animeStudio.sfxError, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
                 Text(L.animeStudio.quickButtons, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val toggleQuick = { key: String ->
                         val cur = state.chibiQuick
                         AnimeThemeEngine.setChibiQuick(if (key in cur) cur - key else cur + key)

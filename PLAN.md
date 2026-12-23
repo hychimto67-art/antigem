@@ -56,6 +56,7 @@
 - [x] Code-symbol extra key row above the keyboard + Visual Diff Viewer (baseline snapshot at server start, `UnifiedDiffViewer`).
 
 ## Phase 4 — Audit & Polish
-- [ ] Measure RAM/FPS while GIF background + dev server + WebView run together.
-- [ ] Run `impeccable` pass: spacing, contrast (>= 4.5:1), touch targets >= 44dp.
+- [x] Static RAM/FPS audit: single `Movie` cache for GIF (no per-frame Bitmap), cached small blurred `ImageBitmap` only while blur > 0, one shared `BrowserSessionManager` WebView for the studio, error list ring-buffer capped at 40, GIF frame loop stopped on IME/WebView, no new main-thread IO (vault copy/palette/decode/server/baseline on `Dispatchers.IO`/`Default`).
+- [ ] On-device RAM/FPS measurement with GIF + dev server + WebView together (needs a real device; AGENTS.md forbids starting an emulator unless asked).
+- [x] `impeccable` + `DESIGN.md` polish pass: cel 1px accent outline at 28% alpha, 12–14dp radii, frosted `surfaceGlass`, contrast >= 4.5:1 on code/terminal (7:1 target), 48dp touch targets, 8dp spacing between adjacent targets, no purple/pink stock gradients.
 - [ ] Gate 2 final audit with Neon (targeted `git diff` only).

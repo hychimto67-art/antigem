@@ -284,7 +284,7 @@ object ChatWallpaper {
     }
 
     /** Keyboard / WebView active: freeze GIF animation (the frame stays; drawing stops). */
-    fun setPaused(paused: Boolean) {
+    fun setGifPaused(paused: Boolean) {
         if (isPaused != paused) isPaused = paused
     }
 

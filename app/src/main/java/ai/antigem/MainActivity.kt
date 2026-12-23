@@ -561,7 +561,7 @@ class MainActivity : ComponentActivity() {
                         val imeOpen = imeInsets.getBottom(density) > 0
                         val webViewActive = ai.antigem.theme.AnimePauseBus.webViewActive.value
                         androidx.compose.runtime.SideEffect {
-                            ai.antigem.theme.ChatWallpaper.setPaused(
+                            ai.antigem.theme.ChatWallpaper.setGifPaused(
                                 imeOpen || webViewActive || currentViewMode == AppViewMode.BROWSER
                             )
                         }

@@ -70,7 +70,9 @@ fun Modifier.animeGifWallpaper(): Modifier {
         }
     }
     val base = MaterialTheme.colorScheme.background
-    val fade = ChatWallpaper.fade
+    val text = MaterialTheme.colorScheme.onBackground
+    // same readability floor as static wallpapers: the theme's background over the GIF never goes below minFade
+    val fade = maxOf(ChatWallpaper.fade, ChatWallpaper.minFade(base, text))
     val scrim = ChatWallpaper.scrimAlpha
     return this.then(Modifier.drawBehind {
         drawRect(base)

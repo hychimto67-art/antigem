@@ -50,6 +50,11 @@ object WebDevStudioState {
     val errors = mutableStateListOf<StudioJsError>()
     var errorCount by mutableStateOf(0)
     var toast by mutableStateOf<String?>(null)
+
+    /** Dedicated studio session key inside the shared BrowserSessionManager (kept alive across show/hide). */
+    val studioTab: ai.antigem.ui.browser.BrowserTabSession by lazy {
+        ai.antigem.ui.browser.BrowserTabSession(id = "anime_studio_tab", initialUrl = url, initialTitle = "WebDevStudio")
+    }
     private var nextErrorId = 1L
 
     fun toggle() { visible = !visible }

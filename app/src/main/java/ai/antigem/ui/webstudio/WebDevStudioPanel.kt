@@ -76,7 +76,6 @@ import ai.antigem.theme.AnimePauseBus
 import ai.antigem.theme.LocalAnimeTheme
 import ai.antigem.theme.isAppInDarkTheme
 import ai.antigem.ui.browser.BrowserSessionManager
-import ai.antigem.ui.browser.BrowserTabSession
 import ai.antigem.ui.browser.ErudaHelper
 import ai.antigem.ui.chat.ChatViewModelHolder
 import ai.antigem.ui.ide.UnifiedDiffViewer
@@ -124,7 +123,7 @@ fun WebDevStudioHost() {
         onDispose { AnimePauseBus.webViewActive.value = false }
     }
 
-    val tab = remember { BrowserTabSession(id = "anime_studio_tab", initialUrl = url, initialTitle = "WebDevStudio") }
+    val tab = WebDevStudioState.studioTab
     val webView = remember {
         runCatching { BrowserSessionManager.instance.ensureWebViewAttached(context, tab, isDark) }.getOrNull()
     }
@@ -287,7 +286,7 @@ fun WebDevStudioHost() {
                 // Toolbar chips (scrollable so nothing gets squeezed below 44dp)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     listOf(Triple("35/65", 0.35f, L.webstudio.split), Triple("50/50", 0.5f, L.webstudio.split), Triple("70/30", 0.7f, L.webstudio.split)).forEach { (label, r, _) ->
@@ -324,7 +323,7 @@ fun WebDevStudioHost() {
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     // dev server bar
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             if (server.running) L.webstudio.serverRunning(server.port) else L.webstudio.serverOffline,
                             fontSize = 12.sp,
@@ -342,7 +341,7 @@ fun WebDevStudioHost() {
                             message = L.webstudio.serverOffline
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(L.webstudio.root, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                         SmallField(rootText, L.webstudio.rootHint, Modifier.weight(1f)) { rootText = it }
                     }
@@ -393,13 +392,13 @@ fun WebDevStudioHost() {
                     // extra code-symbol key row above the keyboard
                     LazyRow(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         items(CODE_SYMBOLS) { sym ->
                             Box(
                                 modifier = Modifier
-                                    .widthIn(min = 44.dp)
+                                    .widthIn(min = 48.dp)
                                     .height(48.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(tokens.surfaceGlass)
@@ -497,7 +496,7 @@ private fun FloatingPreview(
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -584,8 +583,8 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
     val tokens = LocalAnimeTheme.current
     Box(
         modifier = Modifier
-            .heightIn(min = 44.dp)
-            .widthIn(min = 44.dp)
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(if (selected) tokens.accent.copy(alpha = 0.22f) else tokens.surfaceGlass)
             .border(BorderStroke(1.dp, tokens.accent.copy(alpha = if (selected) 0.8f else 0.28f)), RoundedCornerShape(12.dp))

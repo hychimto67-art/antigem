@@ -137,14 +137,20 @@ fun GeminiTheme(
     val themeId = ThemeManager.themeFor(darkTheme).id
     // Anime Studio: local UI/code fonts, text scale and the 2D cel-HUD tokens (StateFlow from Dispatchers.IO)
     val animeState by AnimeThemeEngine.state.collectAsState()
-    val animeTypography = androidx.compose.runtime.remember(themeId, animeState.uiFontPath, animeState.fontScale) {
+    // TTF/OTF loading reads a file: always off the main thread (null until ready = the normal font shows meanwhile)
+    val animeUiFont by androidx.compose.runtime.produceState<androidx.compose.ui.text.font.FontFamily?>(
+        initialValue = null, key1 = animeState.uiFontPath
+    ) { value = loadAnimeFontFamily(animeState.uiFontPath) }
+    val animeCodeFont by androidx.compose.runtime.produceState<androidx.compose.ui.text.font.FontFamily?>(
+        initialValue = null, key1 = animeState.codeFontPath
+    ) { value = loadAnimeFontFamily(animeState.codeFontPath) }
+    val animeTypography = androidx.compose.runtime.remember(themeId, animeUiFont, animeState.fontScale) {
         val base = ThemeExtras.typographyFor(themeId)
-        animeFontFamily(animeState.uiFontPath)?.let { f ->
+        animeUiFont?.let { f ->
             animeScalingTypography(base, f, animeState.fontScale)
         } ?: if (animeState.fontScale != 1f) animeScalingTypography(base, null, animeState.fontScale) else base
     }
     val typography = animeTypography
-    val animeCodeFont = androidx.compose.runtime.remember(animeState.codeFontPath) { animeFontFamily(animeState.codeFontPath) }
     CompositionLocalProvider(
         LocalAnimeTheme provides animeState.tokens,
         LocalAnimeCodeFont provides animeCodeFont,
@@ -162,14 +168,16 @@ fun GeminiTheme(
 }
 
 
-/** A local TTF/OTF file from the Anime Studio vault as a Compose font family; null when missing or unreadable. */
-fun animeFontFamily(path: String?): androidx.compose.ui.text.font.FontFamily? {
+/** Loads a local TTF/OTF file from the Anime Studio vault on Dispatchers.IO; null when missing or unreadable. */
+suspend fun loadAnimeFontFamily(path: String?): androidx.compose.ui.text.font.FontFamily? {
     if (path.isNullOrBlank()) return null
-    return runCatching {
-        val file = java.io.File(path)
-        if (!file.isFile) return@runCatching null
-        androidx.compose.ui.text.font.FontFamily(android.graphics.Typeface.createFromFile(file))
-    }.getOrNull()
+    return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching {
+            val file = java.io.File(path)
+            if (!file.isFile) return@withContext null
+            androidx.compose.ui.text.font.FontFamily(android.graphics.Typeface.createFromFile(file))
+        }.getOrNull()
+    }
 }
 
 /** Material [Typography] in the anime UI font (when any) with every text style scaled by [scale]. */
