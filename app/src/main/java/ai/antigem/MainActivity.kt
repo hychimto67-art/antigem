@@ -463,15 +463,30 @@ class MainActivity : ComponentActivity() {
 
             // TalkBack on: small buttons get a 48dp touch target (LocalTalkBackOn; nothing changes while it's off)
             val talkBackOnRoot = ai.antigem.ui.components.rememberTalkBackOn()
+            // Anime Fantasy theme + backdrop at the root: changing character affects every screen and the chat
+            val animeConfig by ai.antigem.data.theme.AnimeThemeRepository.config.collectAsState()
+            val animePalette by ai.antigem.data.theme.AnimeThemeRepository.extractedWallpaperPalette.collectAsState()
+            val animeWorking by chatViewModel.isCurrentChatActivelyRunning.collectAsState()
+            val animeError by chatViewModel.conversationError.collectAsState()
+            val animeMood = when {
+                animeError != null -> ai.antigem.ui.theme.anime.CharacterMood.ERROR
+                animeWorking -> ai.antigem.ui.theme.anime.CharacterMood.THINKING
+                else -> ai.antigem.ui.theme.anime.CharacterMood.IDLE
+            }
             // chat messages divide the app text size out again (Settings → Appearance; see AppFontScale)
             androidx.compose.runtime.CompositionLocalProvider(
                 ai.antigem.theme.LocalAppFontScale provides appFontScale,
                 ai.antigem.ui.components.LocalTalkBackOn provides talkBackOnRoot
             ) {
             GeminiTheme(darkTheme = useDarkTheme) {
+                ai.antigem.ui.theme.anime.AnimeThemeProvider(
+                    config = animeConfig,
+                    extractedWallpaperPalette = animePalette,
+                    characterMood = animeMood
+                ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                    color = androidx.compose.ui.graphics.Color.Transparent
                 ) {
                     // The first setup, then the app: when the setup's last button is pressed it shrinks away as the app
                     // grows in (a single screen, nothing on top of it)
@@ -1255,7 +1270,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 // Mobile Web Dev Studio: in-app split/floating WebView host (no new Activity; chat stays alive)
-                                ai.antigem.ui.webstudio.WebDevStudioHost()
+                                ai.antigem.ui.webdev.WebDevStudioHost()
 
                                 // The floating pet (Gemmy and friends: drag/fling, tap, double-tap, long-press menu; reacts to the
                                 // agent working). Shown after its one-time intro was answered and while on in Settings → Pets.
@@ -1388,6 +1403,7 @@ class MainActivity : ComponentActivity() {
                     }
                     }
                     ai.antigem.ui.vscreen.VScreenOverlay()
+                }
                 }
             }
             }

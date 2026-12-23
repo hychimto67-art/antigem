@@ -1,0 +1,36 @@
+{
+  "characters": {
+    "emilia": [
+      "emilia_main.png",
+      "emilia_alt.png"
+    ],
+    "rem": [
+      "rem_main.png",
+      "rem_alt.png"
+    ],
+    "ram": [
+      "ram_main.png",
+      "ram_alt.png"
+    ],
+    "beatrice": [
+      "beatrice_main.png",
+      "beatrice_alt.png"
+    ],
+    "echidna": [
+      "echidna_main.png",
+      "echidna_alt.png"
+    ],
+    "megumin": [
+      "megumin_main.png",
+      "megumin_alt.png"
+    ],
+    "aqua": [
+      "aqua_main.png",
+      "aqua_alt.png"
+    ],
+    "darkness": [
+      "darkness_main.png",
+      "darkness_alt.png"
+    ]
+  }
+}

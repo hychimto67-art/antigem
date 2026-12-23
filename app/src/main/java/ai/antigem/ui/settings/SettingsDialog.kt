@@ -808,7 +808,7 @@ fun SettingsDialog(
                         PetEditScreen(ai.antigem.ui.components.pet.PetKind.of(petEditId))
                     }
 
-                    SettingsSection.ANIME_STUDIO -> AnimeStudioPage(cardBg = cardBg, cardBorder = cardBorder, onOpenWebStudio = { ai.antigem.ui.webstudio.WebDevStudioState.show(); onDismiss() })
+                    SettingsSection.ANIME_STUDIO -> AnimeStudioPage(cardBg = cardBg, cardBorder = cardBorder, onOpenWebStudio = { ai.antigem.ui.webdev.WebDevStudioState.show(); onDismiss() })
 
                     SettingsSection.THEMES -> ThemesSubScreen(
                         themeMode = themeMode,

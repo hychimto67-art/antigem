@@ -2126,7 +2126,6 @@ fun ChatScreen(
     ) {
         // the theme's wallpaper behind the whole chat screen (TEST: only a few themes have one, see ThemeExtras)
         Box(modifier = Modifier.fillMaxSize().themeWallpaper()) {
-            ai.antigem.ui.theme.anime.FantasyChatBackdropOverlay()
             ModalNavigationDrawer(
                 drawerState = drawerState,
                 // While the artifacts panel or floating terminal is open, keep TalkBack and D-pad focus out of the chat behind it.

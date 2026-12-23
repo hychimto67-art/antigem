@@ -14,6 +14,12 @@ import ai.antigem.anime.contract.ShapeGeometry
 import ai.antigem.anime.contract.SurfaceMaterial
 import ai.antigem.anime.contract.TypographyStyle
 import ai.antigem.anime.contract.WallpaperConfig
+import ai.antigem.theme.AnimePauseBus
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -21,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -219,4 +227,49 @@ object AnimeThemeJsonCodec {
         )
         AnimeStylePresets.withCustomDetection(parsed).copy(activePresetName = parsed.activePresetName)
     }.getOrNull()
+}
+
+/**
+ * Bọc toàn bộ ứng dụng (root container) bằng token Anime Fantasy, lớp nhân vật nền và hạt ma pháp.
+ * Đổi nhân vật/cấu hình là mọi màn hình và màn chat đổi theo; lớp nhân vật phản ứng theo [characterMood].
+ */
+@Composable
+fun AnimeThemeProvider(
+    config: AnimeThemeConfig,
+    extractedWallpaperPalette: PaletteColors? = null,
+    characterMood: CharacterMood = CharacterMood.IDLE,
+    modifier: Modifier = Modifier,
+    showBackdrop: Boolean = true,
+    content: @Composable () -> Unit
+) {
+    AnimeTheme(
+        config = config,
+        extractedWallpaperPalette = extractedWallpaperPalette
+    ) {
+        val tokens = LocalAnimeDesignTokens.current
+        val density = LocalDensity.current
+        val imeOpen = WindowInsets.ime.getBottom(density) > 0
+        val webViewActive = AnimePauseBus.webViewActive.value
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(tokens.colors.background)
+        ) {
+            if (showBackdrop) {
+                CharacterBackdropLayer(
+                    modifier = Modifier.fillMaxSize(),
+                    isKeyboardOpen = imeOpen,
+                    isWebDevStudioActive = webViewActive,
+                    mood = characterMood
+                )
+                if (tokens.config.particlesEnabled) {
+                    FantasyMagicParticles(
+                        paused = imeOpen || webViewActive,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+            content()
+        }
+    }
 }
