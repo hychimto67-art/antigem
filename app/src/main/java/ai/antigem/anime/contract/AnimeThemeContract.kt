@@ -7,33 +7,106 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.flow.StateFlow
 
-// --- 5 Trục Thiết Kế Mô-đun ---
+// --- Hệ thống Nhân Vật Chủ Đạo Anime Fantasy (Re:Zero × KonoSuba) ---
+
+enum class FantasySeries {
+    RE_ZERO,
+    KONOSUBA,
+    CUSTOM
+}
+
+enum class FantasyCharacterId(val key: String, val series: FantasySeries) {
+    // Re:Zero
+    EMILIA("emilia", FantasySeries.RE_ZERO),
+    REM("rem", FantasySeries.RE_ZERO),
+    BEATRICE("beatrice", FantasySeries.RE_ZERO),
+    SUBARU("subaru", FantasySeries.RE_ZERO),
+
+    // KonoSuba
+    MEGUMIN("megumin", FantasySeries.KONOSUBA),
+    AQUA("aqua", FantasySeries.KONOSUBA),
+    DARKNESS("darkness", FantasySeries.KONOSUBA),
+    KAZUMA("kazuma", FantasySeries.KONOSUBA),
+
+    // Tự nạp nhân vật tách nền PNG/WebP/GIF cục bộ
+    CUSTOM_CHARACTER("custom_character", FantasySeries.CUSTOM);
+
+    companion object {
+        fun fromKey(key: String?): FantasyCharacterId = when (key?.lowercase()) {
+            "emilia" -> EMILIA
+            "rem" -> REM
+            "beatrice" -> BEATRICE
+            "subaru" -> SUBARU
+            "megumin" -> MEGUMIN
+            "aqua" -> AQUA
+            "darkness", "parchment_light" -> DARKNESS
+            "kazuma", "sunset_blessing" -> KAZUMA
+            "custom_character", "custom" -> CUSTOM_CHARACTER
+            else -> KAZUMA
+        }
+    }
+}
+
+// --- 3 Biến Thể Khung Fantasy RPG ---
+
+enum class FantasyFrameVariant(val key: String) {
+    AXEL_GUILD("axel_guild"),
+    ICE_MANSION("ice_mansion"),
+    SEANIME_GLASS("seanime_glass"),
+    CUSTOM("custom");
+
+    companion object {
+        fun fromKey(key: String?): FantasyFrameVariant = when (key?.lowercase()) {
+            "axel_guild", "fantasy_guild" -> AXEL_GUILD
+            "ice_mansion" -> ICE_MANSION
+            "seanime_glass" -> SEANIME_GLASS
+            "custom" -> CUSTOM
+            else -> AXEL_GUILD
+        }
+    }
+}
+
+// --- Hạt Ma Pháp Canvas (60fps cực nhẹ, tự dừng khi mở bàn phím/WebView) ---
+
+enum class MagicParticleStyle(val key: String) {
+    NONE("none"),
+    SNOW_CRYSTALS("snow_crystals"),
+    EXPLOSION_EMBERS("explosion_embers"),
+    WATER_BUBBLES("water_bubbles"),
+    GOLDEN_DUST("golden_dust");
+
+    companion object {
+        fun fromKey(key: String?): MagicParticleStyle? =
+            entries.firstOrNull { it.key.equals(key, ignoreCase = true) }
+    }
+}
+
+// --- Trục Tinh Chỉnh Chất Liệu Fantasy ---
 
 enum class SurfaceMaterial {
-    FANTASY_GUILD,
-    SEANIME_GLASS,
-    DOKI_FLAT,
-    ZENLESS_BLOCK
+    AXEL_GUILD_DARK,
+    ICE_MANSION_GLASS,
+    SEANIME_FROST,
+    PARCHMENT_LIGHT
 }
 
 enum class ShapeGeometry {
     STANDARD,
     SOFT,
-    SHARP,
-    PHANTOM_CUT
+    CRISP
 }
 
 enum class BorderStyle {
-    GILDED_HAIRLINE,
-    STREET_BOLD,
-    TECH_HAIRLINE,
+    GILDED_DOUBLE,
+    CRYSTAL_HAIRLINE,
+    GLASS_SUBTLE,
     BORDERLESS
 }
 
 enum class TypographyStyle {
-    MODERN,
     FANTASY_SERIF,
-    MONOSPACE
+    MODERN_SANS,
+    ARCHIVE_MONO
 }
 
 enum class LayoutDensity {
@@ -42,38 +115,9 @@ enum class LayoutDensity {
     COMPACT
 }
 
-// --- 6 Style Engine + Tự thiết kế ---
-
-enum class StyleEngineId(val key: String) {
-    FANTASY_GUILD("fantasy_guild"),
-    SEANIME_GLASS("seanime_glass"),
-    ZENLESS_STREET("zenless_street"),
-    PHANTOM_SLASH("phantom_slash"),
-    HERMES_CONSOLE("hermes_console"),
-    DOKI_STUDIO("doki_studio"),
-    CUSTOM("custom");
-
-    companion object {
-        fun fromKey(key: String): StyleEngineId =
-            entries.firstOrNull { it.key == key } ?: FANTASY_GUILD
-    }
-}
-
-// --- 6 Bảng màu Anime + Sáng Giấy Da ---
-
-enum class AnimePaletteId(val key: String) {
-    SUNSET_BLESSING("sunset_blessing"),
-    PARCHMENT_LIGHT("parchment_light"),
-    SILENT_GALAXY("silent_galaxy"),
-    NEON_NIGHT("neon_night"),
-    CURSED_INK("cursed_ink"),
-    TWILIGHT_LETTER("twilight_letter"),
-    PHANTOM_KNIGHT("phantom_knight");
-
-    companion object {
-        fun fromKey(key: String): AnimePaletteId =
-            entries.firstOrNull { it.key == key } ?: SUNSET_BLESSING
-    }
+enum class CharacterBackdropSide {
+    RIGHT,
+    LEFT
 }
 
 @Immutable
@@ -101,15 +145,50 @@ data class WallpaperConfig(
 )
 
 @Immutable
+data class CharacterBackdropConfig(
+    val enabled: Boolean = true,
+    val opacity: Float = 0.52f,
+    val scale: Float = 1.0f,
+    val side: CharacterBackdropSide = CharacterBackdropSide.RIGHT,
+    val customCharacterUri: String? = null,
+    val customCharacterIsGif: Boolean = false,
+    val customCharacterName: String? = null
+)
+
+@Immutable
+data class CharacterAssetSpec(
+    val characterId: FantasyCharacterId,
+    val uri: String? = null,
+    val isGif: Boolean = false,
+    val displayName: String,
+    val titleBadge: String
+)
+
+/**
+ * Nguồn cung cấp ảnh nhân vật thật (PNG/WebP/GIF) cục bộ từ bộ nhớ máy hoặc assets.
+ * Tuyệt đối không vẽ nhân vật bằng code và không tải từ CDN ngoài.
+ */
+interface CharacterAssetProvider {
+    fun resolveCharacterAsset(
+        characterId: FantasyCharacterId,
+        customUri: String?,
+        customIsGif: Boolean,
+        customName: String? = null
+    ): CharacterAssetSpec
+}
+
+@Immutable
 data class AnimeThemeConfig(
-    val styleEngineId: StyleEngineId = StyleEngineId.FANTASY_GUILD,
-    val paletteId: AnimePaletteId = AnimePaletteId.SUNSET_BLESSING,
+    val characterId: FantasyCharacterId = FantasyCharacterId.KAZUMA,
+    val frameVariant: FantasyFrameVariant = FantasyFrameVariant.AXEL_GUILD,
     val useDynamicWallpaperPalette: Boolean = false,
-    val surfaceMaterial: SurfaceMaterial = SurfaceMaterial.FANTASY_GUILD,
+    val surfaceMaterial: SurfaceMaterial = SurfaceMaterial.AXEL_GUILD_DARK,
     val shapeGeometry: ShapeGeometry = ShapeGeometry.STANDARD,
-    val borderStyle: BorderStyle = BorderStyle.GILDED_HAIRLINE,
+    val borderStyle: BorderStyle = BorderStyle.GILDED_DOUBLE,
     val typographyStyle: TypographyStyle = TypographyStyle.FANTASY_SERIF,
     val layoutDensity: LayoutDensity = LayoutDensity.BALANCED,
+    val particlesEnabled: Boolean = true,
+    val particleStyleOverride: MagicParticleStyle? = null,
     val surfaceOpacity: Float = 0.90f,
     val cornerRadiusDp: Float = 12f,
     val borderWidthDp: Float = 1f,
@@ -117,6 +196,7 @@ data class AnimeThemeConfig(
     val customAccentHex: String? = null,
     val reduceMotion: Boolean = false,
     val wallpaper: WallpaperConfig = WallpaperConfig(),
+    val characterBackdrop: CharacterBackdropConfig = CharacterBackdropConfig(),
     val activePresetName: String? = null
 )
 
@@ -134,10 +214,15 @@ data class SavedThemePreset(
 @Immutable
 data class AnimeDesignTokens(
     val config: AnimeThemeConfig,
+    val characterId: FantasyCharacterId,
+    val frameVariant: FantasyFrameVariant,
+    val particleStyle: MagicParticleStyle,
     val colors: PaletteColors,
+    val goldTrimColor: Color,
     val cardSurface: Color,
     val elevatedCardSurface: Color,
     val borderColor: Color,
+    val innerBorderColor: Color,
     val hairlineDividerColor: Color,
     val scrimColor: Color,
     val cardShape: Shape,
@@ -158,7 +243,7 @@ data class AnimeDesignTokens(
 )
 
 /**
- * Hợp đồng lưu trữ & trích xuất dữ liệu nền do @coder cài đặt.
+ * Hợp đồng lưu trữ & trích xuất dữ liệu nền.
  */
 interface AnimeThemeRepositoryContract {
     val config: StateFlow<AnimeThemeConfig>
@@ -174,6 +259,8 @@ interface AnimeThemeActions {
     fun onPickStaticWallpaper()
     fun onPickGifWallpaper()
     fun onClearWallpaper()
+    fun onPickCharacterArt()
+    fun onClearCharacterArt()
     fun onSavePreset(name: String, config: AnimeThemeConfig)
     fun onApplyPreset(preset: SavedThemePreset)
     fun onDeletePreset(presetId: String)

@@ -2,17 +2,18 @@ package ai.antigem.ui.settings.anime
 
 import ai.antigem.anime.AnimeStrings
 import ai.antigem.anime.contract.AnimeThemeConfig
+import ai.antigem.anime.contract.FantasyFrameVariant
 import ai.antigem.anime.contract.PaletteColors
-import ai.antigem.anime.contract.StyleEngineId
+import ai.antigem.ui.theme.anime.AdventurerGuildCard
 import ai.antigem.ui.theme.anime.AnimeBadge
-import ai.antigem.ui.theme.anime.AnimeStylePresets
-import ai.antigem.ui.theme.anime.AnimeSurfaceCard
 import ai.antigem.ui.theme.anime.AnimeTheme
+import ai.antigem.ui.theme.anime.CharacterBackdropLayer
+import ai.antigem.ui.theme.anime.FantasyMagicParticles
 import ai.antigem.ui.theme.anime.LocalAnimeDesignTokens
+import ai.antigem.ui.theme.anime.fantasyOrnamentFrame
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -48,7 +48,8 @@ import coil.compose.AsyncImage
 
 /**
  * Khung xem thử trực tiếp (Live Mini-Preview) ghim cố định trên đầu màn Cài đặt Giao diện.
- * Bao bọc bằng AnimeTheme riêng biệt để mọi thay đổi slider phản hồi tức thì ở 60fps.
+ * Lồng trực tiếp [AdventurerGuildCard], [CharacterBackdropLayer] và [FantasyMagicParticles]
+ * để mọi thay đổi nhân vật, khung viền hay slider phản hồi tức thì ở 60fps.
  */
 @Composable
 fun LiveThemePreviewCard(
@@ -56,6 +57,7 @@ fun LiveThemePreviewCard(
     extractedWallpaperPalette: PaletteColors?,
     expanded: Boolean,
     onToggleExpanded: () -> Unit,
+    onPickCharacterArt: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     AnimeTheme(
@@ -63,11 +65,11 @@ fun LiveThemePreviewCard(
         extractedWallpaperPalette = extractedWallpaperPalette
     ) {
         val tokens = LocalAnimeDesignTokens.current
-        val styleLabel = if (config.styleEngineId == StyleEngineId.CUSTOM) {
-            config.activePresetName ?: AnimeStrings.MODE_CUSTOM
-        } else {
-            AnimeStylePresets.all.firstOrNull { it.id == config.styleEngineId }?.title
-                ?: AnimeStrings.STYLE_FANTASY_GUILD
+        val frameLabel = when (config.frameVariant) {
+            FantasyFrameVariant.AXEL_GUILD -> AnimeStrings.FRAME_AXEL_GUILD
+            FantasyFrameVariant.ICE_MANSION -> AnimeStrings.FRAME_ICE_MANSION
+            FantasyFrameVariant.SEANIME_GLASS -> AnimeStrings.FRAME_SEANIME_GLASS
+            FantasyFrameVariant.CUSTOM -> config.activePresetName ?: AnimeStrings.MODE_CUSTOM
         }
 
         Column(
@@ -88,7 +90,7 @@ fun LiveThemePreviewCard(
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
-                        tint = tokens.colors.accent,
+                        tint = tokens.goldTrimColor,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(8.dp))
@@ -103,7 +105,7 @@ fun LiveThemePreviewCard(
                     )
                     Spacer(Modifier.width(8.dp))
                     AnimeBadge(
-                        text = styleLabel,
+                        text = frameLabel,
                         containerColor = tokens.colors.accent.copy(alpha = 0.18f),
                         contentColor = tokens.colors.accent
                     )
@@ -125,16 +127,20 @@ fun LiveThemePreviewCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(172.dp)
+                        .height(198.dp)
                         .clip(tokens.cardShape)
-                        .border(
-                            width = tokens.borderWidth.coerceAtLeast(1.dp),
-                            color = tokens.borderColor.takeIf { it.alpha > 0f }
+                        .fantasyOrnamentFrame(
+                            variant = tokens.frameVariant,
+                            borderStyle = tokens.config.borderStyle,
+                            outerColor = tokens.borderColor.takeIf { it.alpha > 0f }
                                 ?: tokens.hairlineDividerColor,
-                            shape = tokens.cardShape
+                            innerColor = tokens.innerBorderColor,
+                            goldTrim = tokens.goldTrimColor,
+                            cornerRadius = tokens.cornerRadius,
+                            borderWidth = tokens.borderWidth.coerceAtLeast(1.dp)
                         )
                 ) {
-                    // Lớp nền: ảnh cục bộ hoặc sắc chuyển nghệ thuật theo bảng màu
+                    // 1. Lớp nền bối cảnh cục bộ hoặc dải sắc của nhân vật
                     val blurModifier = if (!tokens.reduceMotion &&
                         config.wallpaper.blurRadiusDp > 0.5f &&
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -162,7 +168,7 @@ fun LiveThemePreviewCard(
                                         colors = listOf(
                                             tokens.colors.background,
                                             tokens.colors.surfaceElevated,
-                                            tokens.colors.accent.copy(alpha = 0.22f)
+                                            tokens.colors.accent.copy(alpha = if (tokens.colors.isLight) 0.16f else 0.22f)
                                         )
                                     )
                                 )
@@ -170,112 +176,60 @@ fun LiveThemePreviewCard(
                         )
                     }
 
-                    // Lớp phủ tối (scrim) giúp chữ luôn dễ đọc
+                    // 2. Lớp phủ dịu nền (scrim)
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(tokens.scrimColor)
+                            .background(tokens.scrimColor.copy(alpha = (tokens.scrimColor.alpha * 0.72f).coerceIn(0f, 0.7f)))
                     )
 
-                    // Nội dung thu nhỏ mô phỏng thẻ chat + đoạn mã + nút hành động
+                    // 3. Lớp nhân vật thật PNG/WebP/GIF ở góc dưới
+                    CharacterBackdropLayer(modifier = Modifier.fillMaxSize())
+
+                    // 4. Lớp hạt ma pháp Canvas nhẹ 60fps
+                    FantasyMagicParticles(
+                        modifier = Modifier.fillMaxSize(),
+                        particleCount = 10
+                    )
+
+                    // 5. Thẻ Hội Mạo Hiểm Giả + dòng mã xem nhanh độ tương phản
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(12.dp),
+                            .padding(10.dp),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        AnimeSurfaceCard(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(tokens.colors.accent)
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        text = AnimeStrings.LIVE_PREVIEW_ASSISTANT,
-                                        color = tokens.colors.accent,
-                                        fontFamily = tokens.displayFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = (12.5f * tokens.fontScale).sp
-                                    )
-                                }
-                                Text(
-                                    text = "${config.cornerRadiusDp.toInt()}dp",
-                                    color = tokens.colors.onSurfaceMuted,
-                                    fontFamily = tokens.codeFontFamily,
-                                    fontSize = 10.5.sp
-                                )
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = AnimeStrings.LIVE_PREVIEW_SAMPLE_MSG,
-                                color = tokens.colors.onSurface,
-                                fontFamily = tokens.bodyFontFamily,
-                                fontSize = (12f * tokens.fontScale).sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(tokens.chipShape)
-                                    .background(tokens.colors.background.copy(alpha = 0.72f))
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = AnimeStrings.LIVE_PREVIEW_SAMPLE_CODE,
-                                    color = tokens.colors.secondary,
-                                    fontFamily = tokens.codeFontFamily,
-                                    fontSize = (11f * tokens.fontScale).sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
+                        AdventurerGuildCard(
+                            onPickCharacterArt = onPickCharacterArt,
+                            compact = true
+                        )
 
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(tokens.chipShape)
+                                .background(tokens.colors.background.copy(alpha = if (tokens.colors.isLight) 0.88f else 0.78f))
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(tokens.buttonShape)
-                                    .background(tokens.elevatedCardSurface)
-                                    .border(1.dp, tokens.hairlineDividerColor, tokens.buttonShape)
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    text = AnimeStrings.LIVE_PREVIEW_ACTION_SECONDARY,
-                                    color = tokens.colors.onSurface,
-                                    fontFamily = tokens.bodyFontFamily,
-                                    fontSize = (11.5f * tokens.fontScale).sp
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(tokens.buttonShape)
-                                    .background(tokens.colors.accent)
-                                    .padding(horizontal = 14.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    text = AnimeStrings.LIVE_PREVIEW_ACTION_PRIMARY,
-                                    color = tokens.colors.onAccent,
-                                    fontFamily = tokens.bodyFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = (11.5f * tokens.fontScale).sp
-                                )
-                            }
+                            Text(
+                                text = AnimeStrings.LIVE_PREVIEW_SAMPLE_CODE,
+                                color = tokens.colors.secondary,
+                                fontFamily = tokens.codeFontFamily,
+                                fontSize = (11f * tokens.fontScale).sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "${"%.1f:1".format(tokens.accentContrastOnSurface)}",
+                                color = tokens.goldTrimColor,
+                                fontFamily = tokens.codeFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = (10.5f * tokens.fontScale).sp
+                            )
                         }
                     }
                 }

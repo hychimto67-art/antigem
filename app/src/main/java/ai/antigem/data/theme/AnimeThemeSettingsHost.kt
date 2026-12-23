@@ -42,6 +42,9 @@ fun AnimeThemeSettingsHost(modifier: Modifier = Modifier) {
     val gifPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) AnimeThemeRepository.pickWallpaper(context, uri, gif = true)
     }
+    val characterArtPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) AnimeThemeRepository.pickCharacterArt(context, uri)
+    }
     val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch { AnimeThemeRepository.importFromUri(context, uri) }
     }
@@ -64,6 +67,7 @@ fun AnimeThemeSettingsHost(modifier: Modifier = Modifier) {
         context,
         staticPicker,
         gifPicker,
+        characterArtPicker,
         importPicker,
         exportJsonPicker,
         exportCssPicker
@@ -83,6 +87,14 @@ fun AnimeThemeSettingsHost(modifier: Modifier = Modifier) {
 
             override fun onClearWallpaper() {
                 AnimeThemeRepository.clearWallpaper()
+            }
+
+            override fun onPickCharacterArt() {
+                characterArtPicker.launch("image/*")
+            }
+
+            override fun onClearCharacterArt() {
+                AnimeThemeRepository.clearCharacterArt()
             }
 
             override fun onSavePreset(name: String, config: AnimeThemeConfig) {

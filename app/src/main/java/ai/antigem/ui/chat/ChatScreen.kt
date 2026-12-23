@@ -2126,6 +2126,7 @@ fun ChatScreen(
     ) {
         // the theme's wallpaper behind the whole chat screen (TEST: only a few themes have one, see ThemeExtras)
         Box(modifier = Modifier.fillMaxSize().themeWallpaper()) {
+            ai.antigem.ui.theme.anime.FantasyChatBackdropOverlay()
             ModalNavigationDrawer(
                 drawerState = drawerState,
                 // While the artifacts panel or floating terminal is open, keep TalkBack and D-pad focus out of the chat behind it.
@@ -3018,6 +3019,13 @@ fun ChatScreen(
                                             inputState.setTextAndPlaceCursorAtEnd(example)
                                         }
                                     } else {
+                                        ai.antigem.ui.theme.anime.FantasyEmptyChatGuildGreeting(
+                                            modifier = Modifier.padding(bottom = 16.dp),
+                                            onOpenThemeSettings = {
+                                                requestedSettingsSection = ai.antigem.ui.settings.SettingsSection.ANIME_STUDIO
+                                                showSettingsDialog = true
+                                            }
+                                        )
                                         Text(
                                             text = L.chat.screen.howCanIHelpYouToday,
                                             fontSize = 22.sp,

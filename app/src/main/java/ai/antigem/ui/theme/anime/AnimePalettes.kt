@@ -1,7 +1,9 @@
 package ai.antigem.ui.theme.anime
 
 import ai.antigem.anime.AnimeStrings
-import ai.antigem.anime.contract.AnimePaletteId
+import ai.antigem.anime.contract.FantasyCharacterId
+import ai.antigem.anime.contract.FantasySeries
+import ai.antigem.anime.contract.MagicParticleStyle
 import ai.antigem.anime.contract.PaletteColors
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
@@ -10,181 +12,250 @@ import kotlin.math.max
 import kotlin.math.min
 
 @Immutable
-data class AnimePaletteMeta(
-    val id: AnimePaletteId,
+data class FantasyCharacterMeta(
+    val id: FantasyCharacterId,
+    val name: String,
     val title: String,
-    val subtitle: String,
+    val guildRank: String,
+    val seriesLabel: String,
+    val goldTrim: Color,
+    val defaultParticle: MagicParticleStyle,
     val colors: PaletteColors
 )
 
 object AnimePalettes {
 
-    /** Phước Lành Hoàng Hôn — Mặc định (Re:Zero × KonoSuba) */
-    val SunsetBlessing = PaletteColors(
-        background = Color(0xFF12101E),
-        surface = Color(0xFF1C1830),
-        surfaceElevated = Color(0xFF25203E),
-        onSurface = Color(0xFFECEAF6),
-        onSurfaceMuted = Color(0xFFB5B0CC),
-        accent = Color(0xFFE6B86A),
-        onAccent = Color(0xFF1A140B),
-        secondary = Color(0xFF5CC8FF),
-        error = Color(0xFFE05A6D),
-        success = Color(0xFF66D19E),
-        warning = Color(0xFFF0B45A),
+    /** Kazuma — Hội Quán Axel (Mặc định, KonoSuba, Tối ấm áp) */
+    val KazumaAxel = PaletteColors(
+        background = Color(0xFF121518),
+        surface = Color(0xFF1B2024),
+        surfaceElevated = Color(0xFF252C31),
+        onSurface = Color(0xFFF3EFE6),
+        onSurfaceMuted = Color(0xFFB5B0A4),
+        accent = Color(0xFFE5B96B),
+        onAccent = Color(0xFF1B150A),
+        secondary = Color(0xFF6AD4A0),
+        error = Color(0xFFE56B78),
+        success = Color(0xFF6AD4A0),
+        warning = Color(0xFFF0B962),
         isLight = false
     )
 
-    /** Sáng Giấy Da — Biến thể sáng của Phước Lành Hoàng Hôn */
-    val ParchmentLight = PaletteColors(
-        background = Color(0xFFF6EFE2),
-        surface = Color(0xFFEFE5D3),
-        surfaceElevated = Color(0xFFFAF5EC),
-        onSurface = Color(0xFF2B2118),
-        onSurfaceMuted = Color(0xFF685948),
-        accent = Color(0xFFB87D2B),
-        onAccent = Color(0xFFFFFBF4),
-        secondary = Color(0xFF2E6F95),
-        error = Color(0xFFC0394D),
-        success = Color(0xFF2D7D59),
-        warning = Color(0xFFB56C1B),
+    /** Emilia — Băng Tinh Linh (Re:Zero, Tối thạch anh tím-bạc) */
+    val EmiliaFrost = PaletteColors(
+        background = Color(0xFF181326),
+        surface = Color(0xFF231C36),
+        surfaceElevated = Color(0xFF2F2647),
+        onSurface = Color(0xFFF2EDF9),
+        onSurfaceMuted = Color(0xFFBEB3D4),
+        accent = Color(0xFFCE9FF5),
+        onAccent = Color(0xFF1C1226),
+        secondary = Color(0xFF7EE0FA),
+        error = Color(0xFFEC7288),
+        success = Color(0xFF76D9B2),
+        warning = Color(0xFFF2C274),
+        isLight = false
+    )
+
+    /** Rem — Thanh Lam (Re:Zero, Tối xanh đêm Roswaal) */
+    val RemCerulean = PaletteColors(
+        background = Color(0xFF121723),
+        surface = Color(0xFF1B2233),
+        surfaceElevated = Color(0xFF242E44),
+        onSurface = Color(0xFFEEF4FC),
+        onSurfaceMuted = Color(0xFFA9BAD6),
+        accent = Color(0xFF74B9FF),
+        onAccent = Color(0xFF0B1929),
+        secondary = Color(0xFFF296B8),
+        error = Color(0xFFEC7382),
+        success = Color(0xFF6CD6AC),
+        warning = Color(0xFFF0BF6A),
+        isLight = false
+    )
+
+    /** Beatrice — Thư Viện Cấm (Re:Zero, Nhung mận tối & vàng cổ thư) */
+    val BeatriceArchive = PaletteColors(
+        background = Color(0xFF1A1219),
+        surface = Color(0xFF261B25),
+        surfaceElevated = Color(0xFF332432),
+        onSurface = Color(0xFFF8EFF2),
+        onSurfaceMuted = Color(0xFFC9B2BE),
+        accent = Color(0xFFF2C478),
+        onAccent = Color(0xFF211608),
+        secondary = Color(0xFFF49BC0),
+        error = Color(0xFFEE7485),
+        success = Color(0xFF7AD6A8),
+        warning = Color(0xFFF4C46D),
+        isLight = false
+    )
+
+    /** Subaru — Ánh Trăng (Re:Zero, Đêm trăng chàm & hổ phách ấm) */
+    val SubaruMoonlight = PaletteColors(
+        background = Color(0xFF10121B),
+        surface = Color(0xFF191C2B),
+        surfaceElevated = Color(0xFF23273C),
+        onSurface = Color(0xFFEEF1FA),
+        onSurfaceMuted = Color(0xFFA9B1C9),
+        accent = Color(0xFFF2A552),
+        onAccent = Color(0xFF1F1205),
+        secondary = Color(0xFF9BA6FA),
+        error = Color(0xFFEC6E7E),
+        success = Color(0xFF6FD4A4),
+        warning = Color(0xFFF5B85B),
+        isLight = false
+    )
+
+    /** Megumin — Hồng Ma Bộc Phá (KonoSuba, Than hồng trầm & tàn lửa vàng đỏ) */
+    val MeguminCrimson = PaletteColors(
+        background = Color(0xFF1D1316),
+        surface = Color(0xFF2A1C21),
+        surfaceElevated = Color(0xFF38252C),
+        onSurface = Color(0xFFF8EDE9),
+        onSurfaceMuted = Color(0xFFCAAFA8),
+        accent = Color(0xFFFF8266),
+        onAccent = Color(0xFF240B06),
+        secondary = Color(0xFFF4C462),
+        error = Color(0xFFFF7582),
+        success = Color(0xFF78D6A4),
+        warning = Color(0xFFF5C15C),
+        isLight = false
+    )
+
+    /** Aqua — Thần Điện Nước (KonoSuba, Thánh đường ngọc bích & ánh nước) */
+    val AquaSanctuary = PaletteColors(
+        background = Color(0xFF101926),
+        surface = Color(0xFF182538),
+        surfaceElevated = Color(0xFF21324B),
+        onSurface = Color(0xFFECF6FF),
+        onSurfaceMuted = Color(0xFFA3BED9),
+        accent = Color(0xFF64D6FF),
+        onAccent = Color(0xFF071D26),
+        secondary = Color(0xFFF2D388),
+        error = Color(0xFFED7485),
+        success = Color(0xFF6FDAB4),
+        warning = Color(0xFFF2C56B),
+        isLight = false
+    )
+
+    /** Darkness — Giấy Da Hoàng Kim (KonoSuba, Bản Sáng giấy da hoàng kim) */
+    val DarknessParchment = PaletteColors(
+        background = Color(0xFFF8F2E4),
+        surface = Color(0xFFEFE6D2),
+        surfaceElevated = Color(0xFFFBF7EE),
+        onSurface = Color(0xFF292014),
+        onSurfaceMuted = Color(0xFF66553E),
+        accent = Color(0xFF8F5B08),
+        onAccent = Color(0xFFFFFBF2),
+        secondary = Color(0xFF265980),
+        error = Color(0xFFB33242),
+        success = Color(0xFF246F4E),
+        warning = Color(0xFF9C590C),
         isLight = true
     )
 
-    /** Ngân Hà Tĩnh Lặng (Frieren) */
-    val SilentGalaxy = PaletteColors(
-        background = Color(0xFF0F1619),
-        surface = Color(0xFF172227),
-        surfaceElevated = Color(0xFF202F36),
-        onSurface = Color(0xFFEBF4F2),
-        onSurfaceMuted = Color(0xFFA7BDBA),
-        accent = Color(0xFF72D6B8),
-        onAccent = Color(0xFF0B1C17),
-        secondary = Color(0xFF94C5E8),
-        error = Color(0xFFE06C75),
-        success = Color(0xFF72D6B8),
-        warning = Color(0xFFE5C07B),
-        isLight = false
-    )
-
-    /** Phố Đêm Rực Rỡ (Cyberpunk Edgerunners) */
-    val NeonNight = PaletteColors(
-        background = Color(0xFF0D0E15),
-        surface = Color(0xFF171926),
-        surfaceElevated = Color(0xFF212438),
-        onSurface = Color(0xFFF3F4F8),
-        onSurfaceMuted = Color(0xFFAAB0C6),
-        accent = Color(0xFFF3E600),
-        onAccent = Color(0xFF131308),
-        secondary = Color(0xFFFF2A6D),
-        error = Color(0xFFFF4D6D),
-        success = Color(0xFF4ADE80),
-        warning = Color(0xFFFBBF24),
-        isLight = false
-    )
-
-    /** Mực Chú Thuật (Jujutsu Kaisen) */
-    val CursedInk = PaletteColors(
-        background = Color(0xFF0B0C14),
-        surface = Color(0xFF141624),
-        surfaceElevated = Color(0xFF1E2136),
-        onSurface = Color(0xFFEAEFF7),
-        onSurfaceMuted = Color(0xFFA2ABC2),
-        accent = Color(0xFF38BDF8),
-        onAccent = Color(0xFF071924),
-        secondary = Color(0xFFA855F7),
-        error = Color(0xFFF43F5E),
-        success = Color(0xFF34D399),
-        warning = Color(0xFFF59E0B),
-        isLight = false
-    )
-
-    /** Thư Tay Hoàng Hôn (Violet Evergarden) */
-    val TwilightLetter = PaletteColors(
-        background = Color(0xFF141C2B),
-        surface = Color(0xFF1E293D),
-        surfaceElevated = Color(0xFF283650),
-        onSurface = Color(0xFFF0EDE6),
-        onSurfaceMuted = Color(0xFFB5BDCF),
-        accent = Color(0xFFD4AF6A),
-        onAccent = Color(0xFF1C160A),
-        secondary = Color(0xFF5FB3A2),
-        error = Color(0xFFD96B6B),
-        success = Color(0xFF5FB3A2),
-        warning = Color(0xFFE2B45B),
-        isLight = false
-    )
-
-    /** Hiệp Sĩ Bóng Đêm (Persona 5) */
-    val PhantomKnight = PaletteColors(
-        background = Color(0xFF0A0A0D),
-        surface = Color(0xFF16161C),
-        surfaceElevated = Color(0xFF22222B),
-        onSurface = Color(0xFFF8FAFC),
-        onSurfaceMuted = Color(0xFFB4B8C4),
-        accent = Color(0xFFE60012),
-        onAccent = Color(0xFFF8FAFC),
-        secondary = Color(0xFFCBD5E1),
-        error = Color(0xFFFF3B47),
-        success = Color(0xFF4ADE80),
-        warning = Color(0xFFFBBF24),
-        isLight = false
-    )
-
-    val all: List<AnimePaletteMeta> = listOf(
-        AnimePaletteMeta(
-            id = AnimePaletteId.SUNSET_BLESSING,
-            title = AnimeStrings.PALETTE_SUNSET_BLESSING,
-            subtitle = AnimeStrings.PALETTE_SUNSET_BLESSING_SUB,
-            colors = SunsetBlessing
+    val allCharacters: List<FantasyCharacterMeta> = listOf(
+        FantasyCharacterMeta(
+            id = FantasyCharacterId.KAZUMA,
+            name = AnimeStrings.CHAR_KAZUMA_NAME,
+            title = AnimeStrings.CHAR_KAZUMA_TITLE,
+            guildRank = AnimeStrings.CHAR_KAZUMA_RANK,
+            seriesLabel = AnimeStrings.SERIES_KONOSUBA,
+            goldTrim = Color(0xFFD9A959),
+            defaultParticle = MagicParticleStyle.GOLDEN_DUST,
+            colors = KazumaAxel
         ),
-        AnimePaletteMeta(
-            id = AnimePaletteId.PARCHMENT_LIGHT,
-            title = AnimeStrings.PALETTE_PARCHMENT_LIGHT,
-            subtitle = AnimeStrings.PALETTE_PARCHMENT_LIGHT_SUB,
-            colors = ParchmentLight
+        FantasyCharacterMeta(
+            id = FantasyCharacterId.EMILIA,
+            name = AnimeStrings.CHAR_EMILIA_NAME,
+            title = AnimeStrings.CHAR_EMILIA_TITLE,
+            guildRank = AnimeStrings.CHAR_EMILIA_RANK,
+            seriesLabel = AnimeStrings.SERIES_RE_ZERO,
+            goldTrim = Color(0xFFD7C2F0),
+            defaultParticle = MagicParticleStyle.SNOW_CRYSTALS,
+            colors = EmiliaFrost
         ),
-        AnimePaletteMeta(
-            id = AnimePaletteId.SILENT_GALAXY,
-            title = AnimeStrings.PALETTE_SILENT_GALAXY,
-            subtitle = AnimeStrings.PALETTE_SILENT_GALAXY_SUB,
-            colors = SilentGalaxy
+        FantasyCharacterMeta(
+            id = FantasyCharacterId.REM,
+            name = AnimeStrings.CHAR_REM_NAME,
+            title = AnimeStrings.CHAR_REM_TITLE,
+            guildRank = AnimeStrings.CHAR_REM_RANK,
+            seriesLabel = AnimeStrings.SERIES_RE_ZERO,
+            goldTrim = Color(0xFFC5D8F2),
+            defaultParticle = MagicParticleStyle.SNOW_CRYSTALS,
+            colors = RemCerulean
         ),
-        AnimePaletteMeta(
-            id = AnimePaletteId.NEON_NIGHT,
-            title = AnimeStrings.PALETTE_NEON_NIGHT,
-            subtitle = AnimeStrings.PALETTE_NEON_NIGHT_SUB,
-            colors = NeonNight
+        FantasyCharacterMeta(
+            id = FantasyCharacterId.BEATRICE,
+            name = AnimeStrings.CHAR_BEATRICE_NAME,
+            title = AnimeStrings.CHAR_BEATRICE_TITLE,
+            guildRank = AnimeStrings.CHAR_BEATRICE_RANK,
+            seriesLabel = AnimeStrings.SERIES_RE_ZERO,
+            goldTrim = Color(0xFFE8B86B),
+            defaultParticle = MagicParticleStyle.GOLDEN_DUST,
+            colors = BeatriceArchive
         ),
-        AnimePaletteMeta(
-            id = AnimePaletteId.CURSED_INK,
-            title = AnimeStrings.PALETTE_CURSED_INK,
-            subtitle = AnimeStrings.PALETTE_CURSED_INK_SUB,
-            colors = CursedInk
+        FantasyCharacterMeta(
+            id = FantasyCharacterId.SUBARU,
+            name = AnimeStrings.CHAR_SUBARU_NAME,
+            title = AnimeStrings.CHAR_SUBARU_TITLE,
+            guildRank = AnimeStrings.CHAR_SUBARU_RANK,
+            seriesLabel = AnimeStrings.SERIES_RE_ZERO,
+            goldTrim = Color(0xFFD9A45B),
+            defaultParticle = MagicParticleStyle.GOLDEN_DUST,
+            colors = SubaruMoonlight
         ),
-        AnimePaletteMeta(
-            id = AnimePaletteId.TWILIGHT_LETTER,
-            title = AnimeStrings.PALETTE_TWILIGHT_LETTER,
-            subtitle = AnimeStrings.PALETTE_TWILIGHT_LETTER_SUB,
-            colors = TwilightLetter
+        FantasyCharacterMeta(
+            id = FantasyCharacterId.MEGUMIN,
+            name = AnimeStrings.CHAR_MEGUMIN_NAME,
+            title = AnimeStrings.CHAR_MEGUMIN_TITLE,
+            guildRank = AnimeStrings.CHAR_MEGUMIN_RANK,
+            seriesLabel = AnimeStrings.SERIES_KONOSUBA,
+            goldTrim = Color(0xFFE5B45B),
+            defaultParticle = MagicParticleStyle.EXPLOSION_EMBERS,
+            colors = MeguminCrimson
         ),
-        AnimePaletteMeta(
-            id = AnimePaletteId.PHANTOM_KNIGHT,
-            title = AnimeStrings.PALETTE_PHANTOM_KNIGHT,
-            subtitle = AnimeStrings.PALETTE_PHANTOM_KNIGHT_SUB,
-            colors = PhantomKnight
+        FantasyCharacterMeta(
+            id = FantasyCharacterId.AQUA,
+            name = AnimeStrings.CHAR_AQUA_NAME,
+            title = AnimeStrings.CHAR_AQUA_TITLE,
+            guildRank = AnimeStrings.CHAR_AQUA_RANK,
+            seriesLabel = AnimeStrings.SERIES_KONOSUBA,
+            goldTrim = Color(0xFF9BD8F2),
+            defaultParticle = MagicParticleStyle.WATER_BUBBLES,
+            colors = AquaSanctuary
+        ),
+        FantasyCharacterMeta(
+            id = FantasyCharacterId.DARKNESS,
+            name = AnimeStrings.CHAR_DARKNESS_NAME,
+            title = AnimeStrings.CHAR_DARKNESS_TITLE,
+            guildRank = AnimeStrings.CHAR_DARKNESS_RANK,
+            seriesLabel = AnimeStrings.SERIES_KONOSUBA,
+            goldTrim = Color(0xFFB58328),
+            defaultParticle = MagicParticleStyle.GOLDEN_DUST,
+            colors = DarknessParchment
+        ),
+        FantasyCharacterMeta(
+            id = FantasyCharacterId.CUSTOM_CHARACTER,
+            name = AnimeStrings.CHAR_CUSTOM_NAME,
+            title = AnimeStrings.CHAR_CUSTOM_TITLE,
+            guildRank = AnimeStrings.CHAR_CUSTOM_RANK,
+            seriesLabel = AnimeStrings.SERIES_CUSTOM,
+            goldTrim = Color(0xFFD9A959),
+            defaultParticle = MagicParticleStyle.GOLDEN_DUST,
+            colors = KazumaAxel
         )
     )
 
-    fun colorsFor(id: AnimePaletteId): PaletteColors = when (id) {
-        AnimePaletteId.SUNSET_BLESSING -> SunsetBlessing
-        AnimePaletteId.PARCHMENT_LIGHT -> ParchmentLight
-        AnimePaletteId.SILENT_GALAXY -> SilentGalaxy
-        AnimePaletteId.NEON_NIGHT -> NeonNight
-        AnimePaletteId.CURSED_INK -> CursedInk
-        AnimePaletteId.TWILIGHT_LETTER -> TwilightLetter
-        AnimePaletteId.PHANTOM_KNIGHT -> PhantomKnight
-    }
+    val reZeroCharacters: List<FantasyCharacterMeta> =
+        allCharacters.filter { it.id.series == FantasySeries.RE_ZERO }
+
+    val konosubaCharacters: List<FantasyCharacterMeta> =
+        allCharacters.filter { it.id.series == FantasySeries.KONOSUBA }
+
+    fun metaFor(id: FantasyCharacterId): FantasyCharacterMeta =
+        allCharacters.firstOrNull { it.id == id } ?: allCharacters.first()
+
+    fun colorsFor(id: FantasyCharacterId): PaletteColors = metaFor(id).colors
 
     /** Tính tỷ lệ tương phản WCAG 2.1 (1.0 -> 21.0). */
     fun contrastRatio(foreground: Color, background: Color): Float {
@@ -197,8 +268,8 @@ object AnimePalettes {
 
     /** Chọn màu chữ sáng/tối tối ưu nhất trên nền màu nhấn. */
     fun bestOnColor(background: Color): Color {
-        val darkInk = Color(0xFF14121B)
-        val lightInk = Color(0xFFF8F7FC)
+        val darkInk = Color(0xFF17130C)
+        val lightInk = Color(0xFFFFFBF4)
         return if (contrastRatio(darkInk, background) >= contrastRatio(lightInk, background)) {
             darkInk
         } else {

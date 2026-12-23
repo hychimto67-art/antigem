@@ -1,5 +1,6 @@
 package ai.antigem.data.theme
 
+import ai.antigem.anime.contract.AnimeThemeActions
 import ai.antigem.anime.contract.AnimeThemeConfig
 import ai.antigem.anime.contract.AnimeThemeRepositoryContract
 import ai.antigem.anime.contract.PaletteColors
@@ -33,7 +34,7 @@ import java.util.UUID
  * - Palette extraction, file IO and JSON validation run on [Dispatchers.IO]; UI state is exposed as [StateFlow].
  * - When a picture is selected, the existing [ChatWallpaper] pipeline is refreshed so the rest of AntiGem follows.
  */
-object AnimeThemeRepository : AnimeThemeRepositoryContract {
+object AnimeThemeRepository : AnimeThemeRepositoryContract, AnimeThemeActions {
 
     private const val PREFS_NAME = "anime_theme_repository"
     private const val KEY_CONFIG = "config_json"
@@ -93,6 +94,8 @@ object AnimeThemeRepository : AnimeThemeRepositoryContract {
         _ready.value = true
         if (current.wallpaper.uri != null) {
             scope.launch { extractPaletteFor(current.wallpaper.uri) }
+        } else if (current.characterBackdrop.customCharacterUri != null) {
+            scope.launch { extractPaletteFor(current.characterBackdrop.customCharacterUri) }
         }
         // Only touch the legacy ChatWallpaper state when the Full Topping config actually existed on disk;
         // a first launch must not wipe the user's existing wallpaper/theme choice.
@@ -109,10 +112,18 @@ object AnimeThemeRepository : AnimeThemeRepositoryContract {
             val file = runCatching { File(path).canonicalFile }.getOrNull()
             if (dir != null && file != null && file.isFile && isInsideThemeDir(dir, file)) file.absolutePath else null
         }
+        val charUri = clean.characterBackdrop.customCharacterUri?.let { path ->
+            val file = runCatching { File(path).canonicalFile }.getOrNull()
+            if (dir != null && file != null && file.isFile && isInsideThemeDir(dir, file)) file.absolutePath else null
+        }
         return clean.copy(
             wallpaper = clean.wallpaper.copy(
                 uri = uri,
                 isGif = uri != null && clean.wallpaper.isGif
+            ),
+            characterBackdrop = clean.characterBackdrop.copy(
+                customCharacterUri = charUri,
+                customCharacterIsGif = charUri != null && clean.characterBackdrop.customCharacterIsGif
             )
         )
     }
@@ -204,6 +215,111 @@ object AnimeThemeRepository : AnimeThemeRepositoryContract {
 
     override fun onPickStaticWallpaper() = Unit // wired by the Compose host with a SAF launcher
     override fun onPickGifWallpaper() = Unit
+    override fun onPickCharacterArt() = Unit
+
+    /** Copies the picked local PNG/WebP/GIF character cutout into `filesDir/theme/` and extracts its palette. */
+    fun pickCharacterArt(context: Context, uri: Uri) {
+        init(context)
+        scope.launch {
+            _lastError.value = null
+            val result = importCharacterArtBlocking(context, uri)
+            result.onFailure { error ->
+                _lastError.value = error.message ?: "Không đọc được ảnh nhân vật"
+            }
+        }
+    }
+
+    private suspend fun importCharacterArtBlocking(context: Context, uri: Uri): Result<File> =
+        withContext(Dispatchers.IO) {
+            try {
+                val dir = themeDir() ?: return@withContext Result.failure(IllegalStateException("App chưa sẵn sàng"))
+                val resolver = context.contentResolver
+                val mime = runCatching { resolver.getType(uri) }.getOrNull().orEmpty().lowercase()
+                val ext = extensionFor(mime, uri)
+                val isGif = mime == "image/gif" || ext == "gif"
+                val name = "character_${UUID.randomUUID().toString().take(8)}.$ext"
+                val target = File(dir, name)
+                val tmp = File(dir, name + ".tmp")
+                var total = 0L
+                resolver.openInputStream(uri)?.use { input ->
+                    tmp.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            total += read
+                            if (total > MAX_WALLPAPER_BYTES) {
+                                tmp.delete()
+                                return@withContext Result.failure(IllegalStateException("Ảnh vượt quá 24 MB"))
+                            }
+                            output.write(buffer, 0, read)
+                        }
+                    }
+                } ?: return@withContext Result.failure(IllegalStateException("Không mở được tệp ảnh nhân vật"))
+
+                if (total <= 0L) {
+                    tmp.delete()
+                    return@withContext Result.failure(IllegalStateException("Tệp ảnh rỗng"))
+                }
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(tmp.absolutePath, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                    tmp.delete()
+                    return@withContext Result.failure(IllegalStateException("Tệp không phải ảnh hợp lệ"))
+                }
+                if (!tmp.renameTo(target)) {
+                    target.delete()
+                    if (!tmp.renameTo(target)) {
+                        tmp.delete()
+                        return@withContext Result.failure(IllegalStateException("Không lưu được ảnh nhân vật"))
+                    }
+                }
+                val oldPath = _config.value.characterBackdrop.customCharacterUri
+                val nextBackdrop = _config.value.characterBackdrop.copy(
+                    enabled = true,
+                    customCharacterUri = target.absolutePath,
+                    customCharacterIsGif = isGif
+                )
+                val clean = sanitizeAgainstStorage(_config.value.copy(characterBackdrop = nextBackdrop))
+                synchronized(this) { _config.value = clean }
+                persist()
+                if (!oldPath.isNullOrBlank() && oldPath != target.absolutePath) {
+                    val oldFile = runCatching { File(oldPath).canonicalFile }.getOrNull()
+                    if (oldFile != null && dir.exists() && isInsideThemeDir(dir, oldFile)) {
+                        runCatching { oldFile.delete() }
+                    }
+                }
+                scope.launch { extractPaletteFor(target.absolutePath) }
+                Result.success(target)
+            } catch (t: Throwable) {
+                Result.failure(t)
+            }
+        }
+
+    fun clearCharacterArt() {
+        val old = _config.value
+        val oldPath = old.characterBackdrop.customCharacterUri
+        val clean = old.copy(
+            characterBackdrop = old.characterBackdrop.copy(
+                customCharacterUri = null,
+                customCharacterIsGif = false
+            )
+        )
+        synchronized(this) {
+            if (_config.value == clean) return
+            _config.value = clean
+        }
+        persist()
+        val dir = themeDir()
+        if (!oldPath.isNullOrBlank() && dir != null) {
+            val file = runCatching { File(oldPath).canonicalFile }.getOrNull()
+            if (file != null && isInsideThemeDir(dir, file)) {
+                scope.launch(Dispatchers.IO) { runCatching { file.delete() } }
+            }
+        }
+    }
+
+    override fun onClearCharacterArt() = clearCharacterArt()
 
     private suspend fun importWallpaperBlocking(context: Context, uri: Uri, gifRequested: Boolean): Result<File> =
         withContext(Dispatchers.IO) {
@@ -305,7 +421,8 @@ object AnimeThemeRepository : AnimeThemeRepositoryContract {
         val palette = ThemePaletteExtractor.extractFromFile(file)
         // Ignore the result if the user replaced/cleared the wallpaper while extraction was running.
         val currentPath = _config.value.wallpaper.uri
-        if (currentPath == path) {
+        val currentCharPath = _config.value.characterBackdrop.customCharacterUri
+        if (currentPath == path || currentCharPath == path) {
             _extractedWallpaperPalette.value = palette
         }
     }
@@ -385,6 +502,7 @@ object AnimeThemeRepository : AnimeThemeRepositoryContract {
     fun resetToFantasyDefault() {
         val old = _config.value
         val oldPath = old.wallpaper.uri
+        val oldCharPath = old.characterBackdrop.customCharacterUri
         val fresh = AnimeThemeConfig()
         synchronized(this) {
             _config.value = fresh
@@ -392,10 +510,14 @@ object AnimeThemeRepository : AnimeThemeRepositoryContract {
         }
         persist()
         val dir = themeDir()
-        if (!oldPath.isNullOrBlank() && dir != null) {
-            val file = runCatching { File(oldPath).canonicalFile }.getOrNull()
-            if (file != null && isInsideThemeDir(dir, file)) {
-                scope.launch(Dispatchers.IO) { runCatching { file.delete() } }
+        if (dir != null) {
+            listOfNotNull(oldPath, oldCharPath).forEach { p ->
+                if (p.isNotBlank()) {
+                    val file = runCatching { File(p).canonicalFile }.getOrNull()
+                    if (file != null && isInsideThemeDir(dir, file)) {
+                        scope.launch(Dispatchers.IO) { runCatching { file.delete() } }
+                    }
+                }
             }
         }
         applyWallpaperAsync(fresh)
@@ -454,6 +576,14 @@ object AnimeThemeRepository : AnimeThemeRepositoryContract {
                 wallpaper = next.wallpaper.copy(
                     uri = current.wallpaper.uri,
                     isGif = current.wallpaper.isGif
+                )
+            )
+        }
+        if (raw != null && !AnimeThemeJson.hasCharacterArtField(raw) && current.characterBackdrop.customCharacterUri != null) {
+            next = next.copy(
+                characterBackdrop = next.characterBackdrop.copy(
+                    customCharacterUri = current.characterBackdrop.customCharacterUri,
+                    customCharacterIsGif = current.characterBackdrop.customCharacterIsGif
                 )
             )
         }

@@ -1,13 +1,16 @@
 package ai.antigem.ui.theme.anime
 
 import ai.antigem.anime.contract.AnimeDesignTokens
-import ai.antigem.anime.contract.AnimePaletteId
 import ai.antigem.anime.contract.AnimeThemeConfig
 import ai.antigem.anime.contract.BorderStyle
+import ai.antigem.anime.contract.CharacterBackdropConfig
+import ai.antigem.anime.contract.CharacterBackdropSide
+import ai.antigem.anime.contract.FantasyCharacterId
+import ai.antigem.anime.contract.FantasyFrameVariant
 import ai.antigem.anime.contract.LayoutDensity
+import ai.antigem.anime.contract.MagicParticleStyle
 import ai.antigem.anime.contract.PaletteColors
 import ai.antigem.anime.contract.ShapeGeometry
-import ai.antigem.anime.contract.StyleEngineId
 import ai.antigem.anime.contract.SurfaceMaterial
 import ai.antigem.anime.contract.TypographyStyle
 import ai.antigem.anime.contract.WallpaperConfig
@@ -29,7 +32,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * CompositionLocal chuẩn cho toàn bộ hệ thống giao diện Anime Modular Token.
+ * CompositionLocal chuẩn cho toàn bộ hệ thống Anime Fantasy Token (Re:Zero × KonoSuba).
  * Dùng `compositionLocalOf` để chỉ recompose những nhánh thực sự đọc token khi người dùng kéo slider.
  */
 val LocalAnimeDesignTokens = compositionLocalOf<AnimeDesignTokens> {
@@ -85,23 +88,23 @@ fun AnimeTheme(
     }
 }
 
-/** Xuất cấu hình giao diện hiện tại sang tệp `theme.css` dùng trực tiếp cho dự án web trong WebDevStudio. */
+/** Xuất cấu hình giao diện hiện tại sang tệp `theme.css` dùng trực tiếp trong Phòng Nghiên Cứu Ma Pháp. */
 object AnimeThemeCssExporter {
     fun export(tokens: AnimeDesignTokens): String {
         val c = tokens.colors
         val cfg = tokens.config
         val fontDisplay = when (cfg.typographyStyle) {
-            TypographyStyle.MODERN -> "'Inter', system-ui, -apple-system, sans-serif"
             TypographyStyle.FANTASY_SERIF -> "'Cormorant Garamond', 'Noto Serif', Georgia, serif"
-            TypographyStyle.MONOSPACE -> "'JetBrains Mono', ui-monospace, monospace"
+            TypographyStyle.MODERN_SANS -> "'Inter', system-ui, -apple-system, sans-serif"
+            TypographyStyle.ARCHIVE_MONO -> "'JetBrains Mono', ui-monospace, monospace"
         }
         val fontBody = when (cfg.typographyStyle) {
-            TypographyStyle.MONOSPACE -> "'JetBrains Mono', ui-monospace, monospace"
+            TypographyStyle.ARCHIVE_MONO -> "'JetBrains Mono', ui-monospace, monospace"
             else -> "'Inter', system-ui, -apple-system, sans-serif"
         }
         return buildString {
-            appendLine("/* AntiGem Anime Studio — theme.css */")
-            appendLine("/* Style: ${cfg.styleEngineId.key} | Palette: ${cfg.paletteId.key} */")
+            appendLine("/* AntiGem Anime Fantasy — theme.css */")
+            appendLine("/* Character: ${cfg.characterId.key} | Frame: ${cfg.frameVariant.key} */")
             appendLine(":root {")
             appendLine("  --ag-bg: ${AnimePalettes.toHexString(c.background)};")
             appendLine("  --ag-surface: ${AnimePalettes.toHexString(c.surface)};")
@@ -110,6 +113,7 @@ object AnimeThemeCssExporter {
             appendLine("  --ag-text-muted: ${AnimePalettes.toHexString(c.onSurfaceMuted)};")
             appendLine("  --ag-accent: ${AnimePalettes.toHexString(c.accent)};")
             appendLine("  --ag-on-accent: ${AnimePalettes.toHexString(c.onAccent)};")
+            appendLine("  --ag-gold-trim: ${AnimePalettes.toHexString(tokens.goldTrimColor)};")
             appendLine("  --ag-secondary: ${AnimePalettes.toHexString(c.secondary)};")
             appendLine("  --ag-error: ${AnimePalettes.toHexString(c.error)};")
             appendLine("  --ag-success: ${AnimePalettes.toHexString(c.success)};")
@@ -141,16 +145,18 @@ object AnimeThemeJsonCodec {
 
     fun encode(config: AnimeThemeConfig, presetName: String? = config.activePresetName): String {
         val obj = buildJsonObject {
-            put("schemaVersion", JsonPrimitive(2))
+            put("schemaVersion", JsonPrimitive(3))
             if (!presetName.isNullOrBlank()) put("presetName", JsonPrimitive(presetName))
-            put("styleEngineId", JsonPrimitive(config.styleEngineId.key))
-            put("paletteId", JsonPrimitive(config.paletteId.key))
+            put("characterId", JsonPrimitive(config.characterId.key))
+            put("frameVariant", JsonPrimitive(config.frameVariant.key))
             put("useDynamicWallpaperPalette", JsonPrimitive(config.useDynamicWallpaperPalette))
             put("surfaceMaterial", JsonPrimitive(config.surfaceMaterial.name))
             put("shapeGeometry", JsonPrimitive(config.shapeGeometry.name))
             put("borderStyle", JsonPrimitive(config.borderStyle.name))
             put("typographyStyle", JsonPrimitive(config.typographyStyle.name))
             put("layoutDensity", JsonPrimitive(config.layoutDensity.name))
+            put("particlesEnabled", JsonPrimitive(config.particlesEnabled))
+            config.particleStyleOverride?.let { put("particleStyleOverride", JsonPrimitive(it.key)) }
             put("surfaceOpacity", JsonPrimitive(config.surfaceOpacity))
             put("cornerRadiusDp", JsonPrimitive(config.cornerRadiusDp))
             put("borderWidthDp", JsonPrimitive(config.borderWidthDp))
@@ -161,6 +167,10 @@ object AnimeThemeJsonCodec {
             put("reduceMotion", JsonPrimitive(config.reduceMotion))
             put("scrimAlpha", JsonPrimitive(config.wallpaper.scrimAlpha))
             put("blurRadiusDp", JsonPrimitive(config.wallpaper.blurRadiusDp))
+            put("characterBackdropEnabled", JsonPrimitive(config.characterBackdrop.enabled))
+            put("characterBackdropOpacity", JsonPrimitive(config.characterBackdrop.opacity))
+            put("characterBackdropScale", JsonPrimitive(config.characterBackdrop.scale))
+            put("characterBackdropSide", JsonPrimitive(config.characterBackdrop.side.name))
         }
         return json.encodeToString(JsonObject.serializer(), obj)
     }
@@ -173,8 +183,8 @@ object AnimeThemeJsonCodec {
 
         val base = AnimeStylePresets.defaultFantasyConfig()
         val parsed = base.copy(
-            styleEngineId = str("styleEngineId")?.let { StyleEngineId.fromKey(it) } ?: base.styleEngineId,
-            paletteId = str("paletteId")?.let { AnimePaletteId.fromKey(it) } ?: base.paletteId,
+            characterId = FantasyCharacterId.fromKey(str("characterId") ?: str("paletteId")),
+            frameVariant = FantasyFrameVariant.fromKey(str("frameVariant") ?: str("styleEngineId")),
             useDynamicWallpaperPalette = bool("useDynamicWallpaperPalette", false),
             surfaceMaterial = str("surfaceMaterial")?.let { runCatching { SurfaceMaterial.valueOf(it) }.getOrNull() }
                 ?: base.surfaceMaterial,
@@ -186,15 +196,24 @@ object AnimeThemeJsonCodec {
                 ?: base.typographyStyle,
             layoutDensity = str("layoutDensity")?.let { runCatching { LayoutDensity.valueOf(it) }.getOrNull() }
                 ?: base.layoutDensity,
-            surfaceOpacity = flt("surfaceOpacity", base.surfaceOpacity).coerceIn(0.35f, 1f),
-            cornerRadiusDp = flt("cornerRadiusDp", base.cornerRadiusDp).coerceIn(0f, 24f),
-            borderWidthDp = flt("borderWidthDp", base.borderWidthDp).coerceIn(0f, 3.5f),
+            particlesEnabled = bool("particlesEnabled", true),
+            particleStyleOverride = MagicParticleStyle.fromKey(str("particleStyleOverride")),
+            surfaceOpacity = flt("surfaceOpacity", base.surfaceOpacity).coerceIn(0.42f, 1f),
+            cornerRadiusDp = flt("cornerRadiusDp", base.cornerRadiusDp).coerceIn(4f, 24f),
+            borderWidthDp = flt("borderWidthDp", base.borderWidthDp).coerceIn(0f, 2.5f),
             fontScale = flt("fontScale", base.fontScale).coerceIn(0.85f, 1.35f),
             customAccentHex = str("customAccentHex"),
             reduceMotion = bool("reduceMotion", false),
             wallpaper = WallpaperConfig(
                 scrimAlpha = flt("scrimAlpha", base.wallpaper.scrimAlpha).coerceIn(0f, 0.9f),
                 blurRadiusDp = flt("blurRadiusDp", base.wallpaper.blurRadiusDp).coerceIn(0f, 24f)
+            ),
+            characterBackdrop = CharacterBackdropConfig(
+                enabled = bool("characterBackdropEnabled", true),
+                opacity = flt("characterBackdropOpacity", 0.52f).coerceIn(0f, 0.85f),
+                scale = flt("characterBackdropScale", 1.0f).coerceIn(0.7f, 1.45f),
+                side = str("characterBackdropSide")?.let { runCatching { CharacterBackdropSide.valueOf(it) }.getOrNull() }
+                    ?: CharacterBackdropSide.RIGHT
             ),
             activePresetName = str("presetName")
         )

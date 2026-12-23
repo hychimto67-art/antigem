@@ -4,11 +4,14 @@ import ai.antigem.anime.AnimeStrings
 import ai.antigem.anime.contract.AnimeThemeActions
 import ai.antigem.anime.contract.AnimeThemeConfig
 import ai.antigem.anime.contract.BorderStyle
+import ai.antigem.anime.contract.CharacterBackdropSide
+import ai.antigem.anime.contract.FantasyCharacterId
+import ai.antigem.anime.contract.FantasyFrameVariant
 import ai.antigem.anime.contract.LayoutDensity
+import ai.antigem.anime.contract.MagicParticleStyle
 import ai.antigem.anime.contract.PaletteColors
 import ai.antigem.anime.contract.SavedThemePreset
 import ai.antigem.anime.contract.ShapeGeometry
-import ai.antigem.anime.contract.StyleEngineId
 import ai.antigem.anime.contract.SurfaceMaterial
 import ai.antigem.anime.contract.TypographyStyle
 import ai.antigem.ui.theme.anime.AnimeBadge
@@ -26,6 +29,7 @@ import ai.antigem.ui.theme.anime.AnimeTheme
 import ai.antigem.ui.theme.anime.AnimeThemeCssExporter
 import ai.antigem.ui.theme.anime.AnimeThemeJsonCodec
 import ai.antigem.ui.theme.anime.AnimeToggleRow
+import ai.antigem.ui.theme.anime.FantasyCharacterMeta
 import ai.antigem.ui.theme.anime.LocalAnimeDesignTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,6 +59,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GifBox
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.PersonAddAlt1
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.AlertDialog
@@ -72,15 +77,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Màn Cài đặt Giao diện (100% tiếng Việt, không Chibi).
- * Ghim Live Mini-Preview trên đầu, hỗ trợ 6 Style Engine × 6 Bảng màu Anime (+ Sáng Giấy Da + Hút màu động)
- * và 5 Trục Thiết Kế Mô-đun tự động chuyển sang chế độ Tự thiết kế.
+ * Màn Cài đặt Giao diện Anime Fantasy (Re:Zero × KonoSuba), 100% tiếng Việt, 100% tài nguyên cục bộ.
+ * - Ghim Live Preview (Thẻ Hội Mạo Hiểm Giả + Nhân vật nền + Hạt ma pháp) trên đầu.
+ * - 8 Gói Nhân Vật Chủ Đạo (Emilia, Rem, Beatrice, Subaru, Megumin, Aqua, Darkness, Kazuma) + Nhân Vật Tự Chọn.
+ * - 3 Biến Thể Khung Fantasy (Hội Quán Axel, Dinh Thự Băng, Kính Mờ Tôn Tranh).
+ * - Tùy chỉnh Nhân Vật Chính Nền (`CharacterBackdropLayer`) và Lớp Hạt Ma Pháp (`FantasyMagicParticles`).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -116,7 +124,8 @@ fun AnimeThemeSettingsScreen(
                 config = config,
                 extractedWallpaperPalette = extractedWallpaperPalette,
                 expanded = previewExpanded,
-                onToggleExpanded = { previewExpanded = !previewExpanded }
+                onToggleExpanded = { previewExpanded = !previewExpanded },
+                onPickCharacterArt = actions::onPickCharacterArt
             )
             AnimeHairlineDivider()
 
@@ -125,13 +134,97 @@ fun AnimeThemeSettingsScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(tokens.sectionSpacing)
             ) {
-                // 1. 6 Style Engine
-                item(key = "style_engines") {
+                // 1. 8 Gói Nhân Vật Chủ Đạo (Re:Zero × KonoSuba) + Nhân Vật Tự Chọn
+                item(key = "fantasy_characters") {
                     AnimeSurfaceCard {
                         AnimeSectionHeader(
-                            title = AnimeStrings.SECTION_STYLE_ENGINE,
-                            subtitle = AnimeStrings.SECTION_STYLE_ENGINE_DESC,
-                            trailing = if (config.styleEngineId == StyleEngineId.CUSTOM) {
+                            title = AnimeStrings.SECTION_CHARACTERS,
+                            subtitle = AnimeStrings.SECTION_CHARACTERS_DESC
+                        )
+                        Spacer(Modifier.height(12.dp))
+
+                        SeriesSubLabel(AnimeStrings.SERIES_KONOSUBA)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(AnimePalettes.konosubaCharacters, key = { it.id.key }) { charMeta ->
+                                CharacterPackCard(
+                                    meta = charMeta,
+                                    selected = config.characterId == charMeta.id,
+                                    onClick = {
+                                        actions.onConfigChange(AnimeStylePresets.applyCharacter(config, charMeta.id))
+                                    }
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+                        SeriesSubLabel(AnimeStrings.SERIES_RE_ZERO)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(AnimePalettes.reZeroCharacters, key = { it.id.key }) { charMeta ->
+                                CharacterPackCard(
+                                    meta = charMeta,
+                                    selected = config.characterId == charMeta.id,
+                                    onClick = {
+                                        actions.onConfigChange(AnimeStylePresets.applyCharacter(config, charMeta.id))
+                                    }
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+                        val customMeta = remember { AnimePalettes.metaFor(FantasyCharacterId.CUSTOM_CHARACTER) }
+                        val isCustomChar = config.characterId == FantasyCharacterId.CUSTOM_CHARACTER
+                        AnimeSurfaceCard(
+                            elevated = true,
+                            highlighted = isCustomChar,
+                            onClick = {
+                                actions.onConfigChange(
+                                    AnimeStylePresets.applyCharacter(config, FantasyCharacterId.CUSTOM_CHARACTER)
+                                )
+                                if (config.characterBackdrop.customCharacterUri.isNullOrBlank()) {
+                                    actions.onPickCharacterArt()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "${customMeta.name} · ${customMeta.title}",
+                                        color = if (isCustomChar) tokens.colors.accent else tokens.colors.onSurface,
+                                        fontFamily = tokens.displayFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = (14f * tokens.fontScale).sp
+                                    )
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = customMeta.guildRank,
+                                        color = tokens.colors.onSurfaceMuted,
+                                        fontFamily = tokens.bodyFontFamily,
+                                        fontSize = (12f * tokens.fontScale).sp
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                AnimeBadge(
+                                    text = AnimeStrings.SERIES_CUSTOM,
+                                    containerColor = tokens.colors.accent.copy(alpha = 0.18f),
+                                    contentColor = tokens.colors.accent
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 2. 3 Biến Thể Khung Fantasy (Hội Quán Axel / Dinh Thự Băng / Kính Mờ Tôn Tranh)
+                item(key = "fantasy_frames") {
+                    AnimeSurfaceCard {
+                        AnimeSectionHeader(
+                            title = AnimeStrings.SECTION_FRAME_VARIANT,
+                            subtitle = AnimeStrings.SECTION_FRAME_VARIANT_DESC,
+                            trailing = if (config.frameVariant == FantasyFrameVariant.CUSTOM) {
                                 {
                                     AnimeBadge(
                                         text = AnimeStrings.MODE_CUSTOM,
@@ -144,22 +237,20 @@ fun AnimeThemeSettingsScreen(
                             }
                         )
                         Spacer(Modifier.height(12.dp))
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            items(AnimeStylePresets.all, key = { it.id.key }) { preset ->
-                                val isSelected = config.styleEngineId == preset.id
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(AnimeStylePresets.frameVariants, key = { it.id.key }) { preset ->
+                                val isSelected = config.frameVariant == preset.id
                                 AnimeSurfaceCard(
                                     elevated = true,
                                     highlighted = isSelected,
                                     onClick = {
                                         actions.onConfigChange(
-                                            AnimeStylePresets.applyStyleEngine(config, preset.id)
+                                            AnimeStylePresets.applyFrameVariant(config, preset.id)
                                         )
                                     },
                                     modifier = Modifier
-                                        .width(210.dp)
-                                        .defaultMinSize(minHeight = 96.dp)
+                                        .width(226.dp)
+                                        .defaultMinSize(minHeight = 104.dp)
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -171,19 +262,17 @@ fun AnimeThemeSettingsScreen(
                                             color = if (isSelected) tokens.colors.accent else tokens.colors.onSurface,
                                             fontFamily = tokens.displayFontFamily,
                                             fontWeight = FontWeight.SemiBold,
-                                            fontSize = (14f * tokens.fontScale).sp,
+                                            fontSize = (14.5f * tokens.fontScale).sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f)
                                         )
-                                        if (preset.id == StyleEngineId.FANTASY_GUILD) {
-                                            Spacer(Modifier.width(6.dp))
-                                            AnimeBadge(
-                                                text = AnimeStrings.BADGE_DEFAULT,
-                                                containerColor = tokens.colors.accent.copy(alpha = 0.16f),
-                                                contentColor = tokens.colors.accent
-                                            )
-                                        }
+                                        Spacer(Modifier.width(6.dp))
+                                        AnimeBadge(
+                                            text = preset.seriesTag,
+                                            containerColor = tokens.goldTrimColor.copy(alpha = 0.16f),
+                                            contentColor = tokens.goldTrimColor
+                                        )
                                     }
                                     Spacer(Modifier.height(6.dp))
                                     Text(
@@ -201,78 +290,140 @@ fun AnimeThemeSettingsScreen(
                     }
                 }
 
-                // 2. 6 Bảng màu Anime + Sáng Giấy Da + Hút màu động
-                item(key = "palettes") {
+                // 3. Nhân Vật Chính Nền (CharacterBackdropLayer)
+                item(key = "character_backdrop") {
+                    val backdrop = config.characterBackdrop
+                    val hasArt = !backdrop.customCharacterUri.isNullOrBlank()
                     AnimeSurfaceCard {
                         AnimeSectionHeader(
-                            title = AnimeStrings.SECTION_PALETTE,
-                            subtitle = AnimeStrings.SECTION_PALETTE_DESC
+                            title = AnimeStrings.SECTION_CHARACTER_BACKDROP,
+                            subtitle = if (hasArt) AnimeStrings.CHARACTER_ART_ACTIVE else AnimeStrings.CHARACTER_ART_EMPTY
                         )
-                        Spacer(Modifier.height(12.dp))
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        Spacer(Modifier.height(8.dp))
+                        AnimeToggleRow(
+                            title = AnimeStrings.BACKDROP_TOGGLE_TITLE,
+                            description = AnimeStrings.BACKDROP_TOGGLE_DESC,
+                            checked = backdrop.enabled,
+                            onCheckedChange = { enabled ->
+                                actions.onConfigChange(
+                                    config.copy(characterBackdrop = backdrop.copy(enabled = enabled))
+                                )
+                            }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items(AnimePalettes.all, key = { it.id.key }) { palette ->
-                                val isSelected = !config.useDynamicWallpaperPalette && config.paletteId == palette.id
-                                AnimeSurfaceCard(
-                                    elevated = true,
-                                    highlighted = isSelected,
-                                    onClick = {
-                                        actions.onConfigChange(
-                                            config.copy(
-                                                paletteId = palette.id,
-                                                useDynamicWallpaperPalette = false,
-                                                customAccentHex = null
-                                            )
-                                        )
-                                    },
-                                    modifier = Modifier
-                                        .width(196.dp)
-                                        .defaultMinSize(minHeight = 96.dp)
-                                ) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        ColorSwatchDot(palette.colors.background)
-                                        ColorSwatchDot(palette.colors.surface)
-                                        ColorSwatchDot(palette.colors.accent)
-                                        ColorSwatchDot(palette.colors.secondary)
-                                    }
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(
-                                        text = palette.title,
-                                        color = if (isSelected) tokens.colors.accent else tokens.colors.onSurface,
-                                        fontFamily = tokens.displayFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = (13.5f * tokens.fontScale).sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                            AnimePrimaryButton(
+                                text = AnimeStrings.BTN_PICK_CHARACTER_ART,
+                                icon = Icons.Rounded.PersonAddAlt1,
+                                onClick = actions::onPickCharacterArt
+                            )
+                            if (hasArt) {
+                                AnimeSecondaryButton(
+                                    text = AnimeStrings.BTN_CLEAR_CHARACTER_ART,
+                                    icon = Icons.Rounded.DeleteOutline,
+                                    destructive = true,
+                                    onClick = actions::onClearCharacterArt
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        AnimeSliderRow(
+                            label = AnimeStrings.SLIDER_CHARACTER_OPACITY,
+                            valueText = "${(backdrop.opacity * 100).toInt()}%",
+                            value = backdrop.opacity,
+                            valueRange = 0f..0.85f,
+                            onValueChange = { v ->
+                                actions.onConfigChange(
+                                    config.copy(characterBackdrop = backdrop.copy(opacity = v))
+                                )
+                            }
+                        )
+                        AnimeSliderRow(
+                            label = AnimeStrings.SLIDER_CHARACTER_SCALE,
+                            valueText = "${(backdrop.scale * 100).toInt()}%",
+                            value = backdrop.scale,
+                            valueRange = 0.70f..1.45f,
+                            onValueChange = { v ->
+                                actions.onConfigChange(
+                                    config.copy(characterBackdrop = backdrop.copy(scale = v))
+                                )
+                            }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        AxisLabel(AnimeStrings.CHARACTER_SIDE_LABEL)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AnimeChoiceChip(
+                                label = AnimeStrings.CHARACTER_SIDE_RIGHT,
+                                selected = backdrop.side == CharacterBackdropSide.RIGHT,
+                                onClick = {
+                                    actions.onConfigChange(
+                                        config.copy(characterBackdrop = backdrop.copy(side = CharacterBackdropSide.RIGHT))
                                     )
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        text = palette.subtitle,
-                                        color = tokens.colors.onSurfaceMuted,
-                                        fontFamily = tokens.bodyFontFamily,
-                                        fontSize = (11.5f * tokens.fontScale).sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                }
+                            )
+                            AnimeChoiceChip(
+                                label = AnimeStrings.CHARACTER_SIDE_LEFT,
+                                selected = backdrop.side == CharacterBackdropSide.LEFT,
+                                onClick = {
+                                    actions.onConfigChange(
+                                        config.copy(characterBackdrop = backdrop.copy(side = CharacterBackdropSide.LEFT))
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // 4. Lớp Hạt Ma Pháp Canvas (60fps cực nhẹ)
+                item(key = "magic_particles") {
+                    AnimeSurfaceCard {
+                        AnimeSectionHeader(
+                            title = AnimeStrings.SECTION_PARTICLES,
+                            subtitle = AnimeStrings.SECTION_PARTICLES_DESC
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        AnimeToggleRow(
+                            title = AnimeStrings.PARTICLES_TOGGLE_TITLE,
+                            description = AnimeStrings.PARTICLES_TOGGLE_DESC,
+                            checked = config.particlesEnabled,
+                            onCheckedChange = { enabled ->
+                                actions.onConfigChange(config.copy(particlesEnabled = enabled))
+                            }
+                        )
+                        if (config.particlesEnabled) {
+                            Spacer(Modifier.height(8.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(
+                                    null to AnimeStrings.PARTICLE_AUTO,
+                                    MagicParticleStyle.SNOW_CRYSTALS to AnimeStrings.PARTICLE_SNOW,
+                                    MagicParticleStyle.EXPLOSION_EMBERS to AnimeStrings.PARTICLE_EMBERS,
+                                    MagicParticleStyle.WATER_BUBBLES to AnimeStrings.PARTICLE_BUBBLES,
+                                    MagicParticleStyle.GOLDEN_DUST to AnimeStrings.PARTICLE_GOLD_DUST,
+                                    MagicParticleStyle.NONE to AnimeStrings.PARTICLE_NONE
+                                ).forEach { (styleOpt, label) ->
+                                    AnimeChoiceChip(
+                                        label = label,
+                                        selected = config.particleStyleOverride == styleOpt,
+                                        onClick = {
+                                            actions.onConfigChange(config.copy(particleStyleOverride = styleOpt))
+                                        }
                                     )
                                 }
                             }
                         }
-                        Spacer(Modifier.height(10.dp))
-                        AnimeHairlineDivider()
-                        Spacer(Modifier.height(6.dp))
-                        AnimeToggleRow(
-                            title = AnimeStrings.DYNAMIC_PALETTE_TITLE,
-                            description = AnimeStrings.DYNAMIC_PALETTE_DESC,
-                            checked = config.useDynamicWallpaperPalette,
-                            onCheckedChange = { enabled ->
-                                actions.onConfigChange(config.copy(useDynamicWallpaperPalette = enabled))
-                            }
-                        )
                     }
                 }
 
-                // 3. 5 Trục Thiết Kế Mô-đun ("Full Topping")
+                // 5. Tinh Chỉnh Chất Liệu & Bố Cục Fantasy
                 item(key = "modular_axes") {
                     AnimeSurfaceCard {
                         AnimeSectionHeader(
@@ -287,10 +438,10 @@ fun AnimeThemeSettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             listOf(
-                                SurfaceMaterial.FANTASY_GUILD to AnimeStrings.MATERIAL_FANTASY,
-                                SurfaceMaterial.SEANIME_GLASS to AnimeStrings.MATERIAL_GLASS,
-                                SurfaceMaterial.DOKI_FLAT to AnimeStrings.MATERIAL_FLAT,
-                                SurfaceMaterial.ZENLESS_BLOCK to AnimeStrings.MATERIAL_BLOCK
+                                SurfaceMaterial.AXEL_GUILD_DARK to AnimeStrings.MATERIAL_AXEL,
+                                SurfaceMaterial.ICE_MANSION_GLASS to AnimeStrings.MATERIAL_ICE,
+                                SurfaceMaterial.SEANIME_FROST to AnimeStrings.MATERIAL_GLASS,
+                                SurfaceMaterial.PARCHMENT_LIGHT to AnimeStrings.MATERIAL_PARCHMENT
                             ).forEach { (mat, label) ->
                                 AnimeChoiceChip(
                                     label = label,
@@ -309,8 +460,7 @@ fun AnimeThemeSettingsScreen(
                             listOf(
                                 ShapeGeometry.STANDARD to AnimeStrings.SHAPE_STANDARD,
                                 ShapeGeometry.SOFT to AnimeStrings.SHAPE_SOFT,
-                                ShapeGeometry.SHARP to AnimeStrings.SHAPE_SHARP,
-                                ShapeGeometry.PHANTOM_CUT to AnimeStrings.SHAPE_PHANTOM_CUT
+                                ShapeGeometry.CRISP to AnimeStrings.SHAPE_CRISP
                             ).forEach { (geo, label) ->
                                 AnimeChoiceChip(
                                     label = label,
@@ -327,21 +477,17 @@ fun AnimeThemeSettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             listOf(
-                                BorderStyle.GILDED_HAIRLINE to AnimeStrings.BORDER_GILDED,
-                                BorderStyle.STREET_BOLD to AnimeStrings.BORDER_BOLD,
-                                BorderStyle.TECH_HAIRLINE to AnimeStrings.BORDER_TECH,
+                                BorderStyle.GILDED_DOUBLE to AnimeStrings.BORDER_GILDED,
+                                BorderStyle.CRYSTAL_HAIRLINE to AnimeStrings.BORDER_CRYSTAL,
+                                BorderStyle.GLASS_SUBTLE to AnimeStrings.BORDER_GLASS,
                                 BorderStyle.BORDERLESS to AnimeStrings.BORDER_NONE
                             ).forEach { (border, label) ->
                                 AnimeChoiceChip(
                                     label = label,
                                     selected = config.borderStyle == border,
                                     onClick = {
-                                        val nextWidth = when (border) {
-                                            BorderStyle.BORDERLESS -> 0f
-                                            BorderStyle.STREET_BOLD -> 2.5f
-                                            else -> 1f
-                                        }
-                                        updateManual { it.copy(borderStyle = border, borderWidthDp = nextWidth) }
+                                        val nextW = if (border == BorderStyle.BORDERLESS) 0f else 1f
+                                        updateManual { it.copy(borderStyle = border, borderWidthDp = nextW) }
                                     }
                                 )
                             }
@@ -354,9 +500,9 @@ fun AnimeThemeSettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             listOf(
-                                TypographyStyle.MODERN to AnimeStrings.FONT_MODERN,
                                 TypographyStyle.FANTASY_SERIF to AnimeStrings.FONT_FANTASY_SERIF,
-                                TypographyStyle.MONOSPACE to AnimeStrings.FONT_MONOSPACE
+                                TypographyStyle.MODERN_SANS to AnimeStrings.FONT_MODERN,
+                                TypographyStyle.ARCHIVE_MONO to AnimeStrings.FONT_MONOSPACE
                             ).forEach { (typo, label) ->
                                 AnimeChoiceChip(
                                     label = label,
@@ -387,7 +533,7 @@ fun AnimeThemeSettingsScreen(
                     }
                 }
 
-                // 4. Ảnh/GIF nền & Thanh trượt tinh chỉnh
+                // 6. Ảnh Nền Bối Cảnh, Hút Màu & Thanh Trượt
                 item(key = "wallpaper_sliders") {
                     AnimeSurfaceCard {
                         val wallpaperStatus = when {
@@ -424,7 +570,17 @@ fun AnimeThemeSettingsScreen(
                             }
                         }
 
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(10.dp))
+                        AnimeToggleRow(
+                            title = AnimeStrings.DYNAMIC_PALETTE_TITLE,
+                            description = AnimeStrings.DYNAMIC_PALETTE_DESC,
+                            checked = config.useDynamicWallpaperPalette,
+                            onCheckedChange = { enabled ->
+                                actions.onConfigChange(config.copy(useDynamicWallpaperPalette = enabled))
+                            }
+                        )
+
+                        Spacer(Modifier.height(8.dp))
                         AnimeSliderRow(
                             label = AnimeStrings.SLIDER_SCRIM,
                             valueText = "${(config.wallpaper.scrimAlpha * 100).toInt()}%",
@@ -451,21 +607,21 @@ fun AnimeThemeSettingsScreen(
                             label = AnimeStrings.SLIDER_SURFACE_OPACITY,
                             valueText = "${(config.surfaceOpacity * 100).toInt()}%",
                             value = config.surfaceOpacity,
-                            valueRange = 0.35f..1.0f,
+                            valueRange = 0.42f..1.0f,
                             onValueChange = { v -> updateManual { it.copy(surfaceOpacity = v) } }
                         )
                         AnimeSliderRow(
                             label = AnimeStrings.SLIDER_CORNER_RADIUS,
                             valueText = "${config.cornerRadiusDp.toInt()}dp",
                             value = config.cornerRadiusDp,
-                            valueRange = 0f..24f,
+                            valueRange = 4f..24f,
                             onValueChange = { v -> updateManual { it.copy(cornerRadiusDp = v) } }
                         )
                         AnimeSliderRow(
                             label = AnimeStrings.SLIDER_BORDER_WIDTH,
                             valueText = "%.1fdp".format(config.borderWidthDp),
                             value = config.borderWidthDp,
-                            valueRange = 0f..3.5f,
+                            valueRange = 0f..2.5f,
                             onValueChange = { v -> updateManual { it.copy(borderWidthDp = v) } }
                         )
                         AnimeSliderRow(
@@ -492,7 +648,7 @@ fun AnimeThemeSettingsScreen(
                     }
                 }
 
-                // 5. Màu nhấn tự chọn (HEX) + Kiểm tra độ tương phản WCAG
+                // 7. Màu nhấn tự chọn (HEX) + Kiểm tra độ tương phản WCAG 4.5:1
                 item(key = "custom_accent") {
                     AnimeSurfaceCard {
                         val parsed = AnimePalettes.parseHexColorOrNull(hexInput)
@@ -571,7 +727,7 @@ fun AnimeThemeSettingsScreen(
                     }
                 }
 
-                // 6. Preset cá nhân & Xuất nhập JSON / theme.css / Đặt lại
+                // 8. Sổ lưu Preset cá nhân & Xuất nhập JSON / theme.css / Đặt lại
                 item(key = "presets_export") {
                     AnimeSurfaceCard {
                         AnimeSectionHeader(title = AnimeStrings.SECTION_PRESETS)
@@ -723,6 +879,82 @@ fun AnimeThemeSettingsScreen(
 }
 
 @Composable
+private fun CharacterPackCard(
+    meta: FantasyCharacterMeta,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val tokens = LocalAnimeDesignTokens.current
+    AnimeSurfaceCard(
+        elevated = true,
+        highlighted = selected,
+        onClick = onClick,
+        modifier = Modifier
+            .width(194.dp)
+            .defaultMinSize(minHeight = 104.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                ColorSwatchDot(meta.colors.background)
+                ColorSwatchDot(meta.colors.surfaceElevated)
+                ColorSwatchDot(meta.colors.accent)
+                ColorSwatchDot(meta.colors.secondary)
+            }
+            when (meta.id) {
+                FantasyCharacterId.KAZUMA -> AnimeBadge(
+                    text = AnimeStrings.BADGE_DEFAULT,
+                    containerColor = meta.goldTrim.copy(alpha = 0.20f),
+                    contentColor = meta.goldTrim
+                )
+                FantasyCharacterId.DARKNESS -> AnimeBadge(
+                    text = AnimeStrings.BADGE_LIGHT,
+                    containerColor = meta.colors.accent.copy(alpha = 0.16f),
+                    contentColor = meta.colors.accent
+                )
+                else -> Unit
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = meta.name,
+            color = if (selected) tokens.colors.accent else tokens.colors.onSurface,
+            fontFamily = tokens.displayFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = (14.5f * tokens.fontScale).sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = meta.title,
+            color = tokens.colors.onSurfaceMuted,
+            fontFamily = tokens.bodyFontFamily,
+            fontSize = (12f * tokens.fontScale).sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun SeriesSubLabel(text: String) {
+    val tokens = LocalAnimeDesignTokens.current
+    Text(
+        text = text.uppercase(),
+        color = tokens.goldTrimColor,
+        fontFamily = tokens.displayFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = (11.5f * tokens.fontScale).sp,
+        letterSpacing = 0.9.sp,
+        modifier = Modifier.padding(bottom = 8.dp)
+    )
+}
+
+@Composable
 private fun AxisLabel(text: String) {
     val tokens = LocalAnimeDesignTokens.current
     Text(
@@ -736,13 +968,13 @@ private fun AxisLabel(text: String) {
 }
 
 @Composable
-private fun ColorSwatchDot(color: androidx.compose.ui.graphics.Color) {
+private fun ColorSwatchDot(color: Color) {
     val tokens = LocalAnimeDesignTokens.current
     Box(
         modifier = Modifier
-            .size(18.dp)
+            .size(16.dp)
             .clip(CircleShape)
             .background(color)
-            .border(1.dp, tokens.hairlineDividerColor, CircleShape)
+            .border(0.75.dp, tokens.hairlineDividerColor, CircleShape)
     )
 }

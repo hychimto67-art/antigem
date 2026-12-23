@@ -7,13 +7,17 @@ import ai.antigem.anime.contract.WebDevErrorItem
 import ai.antigem.anime.contract.WebDevErrorSeverity
 import ai.antigem.anime.contract.WebDevTab
 import ai.antigem.anime.contract.WebDevUiState
+import ai.antigem.theme.AnimePauseBus
 import ai.antigem.ui.theme.anime.AnimeBadge
 import ai.antigem.ui.theme.anime.AnimeChoiceChip
 import ai.antigem.ui.theme.anime.AnimeHairlineDivider
+import ai.antigem.ui.theme.anime.AnimePalettes
 import ai.antigem.ui.theme.anime.AnimePrimaryButton
 import ai.antigem.ui.theme.anime.AnimeSecondaryButton
 import ai.antigem.ui.theme.anime.AnimeSurfaceCard
 import ai.antigem.ui.theme.anime.LocalAnimeDesignTokens
+import ai.antigem.ui.theme.anime.fantasyOrnamentFrame
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,6 +43,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -46,7 +52,6 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,10 +59,13 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -66,8 +74,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Giao diện WebDevStudio 100% tiếng Việt, ăn hoàn toàn theo Style Engine + Bảng màu hiện tại.
- * Không chứa logic HTTP server; nhận WebView thông qua slot `webViewPreviewContent`.
+ * WebDevStudio mang diện mạo "Phòng Nghiên Cứu Ma Pháp" (100% tiếng Việt).
+ * Đồng bộ hoàn toàn khung viền ánh vàng kép, mặt kính tối/giấy da và bảng màu của nhân vật đang chọn.
+ * Giữ đủ thanh công cụ 1 tay ở vùng ngón cái: viewport 390/768/1280/Toàn màn, xoay, lưới, Zoom,
+ * Reload cứng, Eruda, huy hiệu đếm lỗi đỏ và nút Copy báo lỗi cho AI.
  */
 @Composable
 fun WebDevStudioScreen(
@@ -78,17 +88,23 @@ fun WebDevStudioScreen(
 ) {
     val tokens = LocalAnimeDesignTokens.current
 
+    // Tự động tạm dừng GIF nền & làm mờ nhân vật nền khi Phòng Nghiên Cứu Ma Pháp đang mở
+    DisposableEffect(Unit) {
+        AnimePauseBus.webViewActive.value = true
+        onDispose { AnimePauseBus.webViewActive.value = false }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(tokens.colors.background)
     ) {
-        // 1. Thanh trạng thái trên cùng + Chọn tệp/thư mục + Huy hiệu lỗi đỏ + Copy báo lỗi cho AI
+        // 1. Thanh trạng thái Phòng Nghiên Cứu Ma Pháp + Chọn .html / thư mục + Đếm lỗi đỏ + Copy báo lỗi cho AI
         WebDevTopBar(state = state, actions = actions)
 
         if (state.isLoading) {
             LinearProgressIndicator(
-                color = tokens.colors.accent,
+                color = tokens.goldTrimColor,
                 trackColor = tokens.colors.surface,
                 modifier = Modifier.fillMaxWidth().height(2.dp)
             )
@@ -139,10 +155,19 @@ private fun WebDevTopBar(
     actions: WebDevActions
 ) {
     val tokens = LocalAnimeDesignTokens.current
+    val charMeta = remember(tokens.characterId) { AnimePalettes.metaFor(tokens.characterId) }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(tokens.cardSurface)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        tokens.goldTrimColor.copy(alpha = if (tokens.colors.isLight) 0.08f else 0.06f),
+                        tokens.cardSurface
+                    )
+                )
+            )
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -155,28 +180,44 @@ private fun WebDevTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
+                // Tinh thể trạng thái máy chủ cục bộ
                 Box(
                     modifier = Modifier
-                        .size(10.dp)
+                        .size(11.dp)
                         .clip(CircleShape)
                         .background(
-                            if (state.isServerRunning) tokens.colors.success else tokens.colors.onSurfaceMuted
+                            if (state.isServerRunning) tokens.colors.success else tokens.colors.onSurfaceMuted.copy(alpha = 0.5f)
                         )
+                        .border(1.dp, tokens.goldTrimColor.copy(alpha = 0.7f), CircleShape)
                 )
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = state.targetName ?: AnimeStrings.WEBDEV_TITLE,
-                        color = tokens.colors.onSurface,
-                        fontFamily = tokens.displayFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = (14.5f * tokens.fontScale).sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = tokens.goldTrimColor,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = state.targetName ?: AnimeStrings.WEBDEV_TITLE,
+                            color = tokens.colors.onSurface,
+                            fontFamily = tokens.displayFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = (15f * tokens.fontScale).sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                    }
                     Text(
                         text = state.activeUrl
-                            ?: if (state.isServerRunning) AnimeStrings.WEBDEV_SERVER_RUNNING else AnimeStrings.WEBDEV_NO_PROJECT,
+                            ?: if (state.isServerRunning) {
+                                "${AnimeStrings.WEBDEV_SERVER_RUNNING} · ${charMeta.name}"
+                            } else {
+                                AnimeStrings.WEBDEV_SUBTITLE_IDLE
+                            },
                         color = tokens.colors.onSurfaceMuted,
                         fontFamily = tokens.codeFontFamily,
                         fontSize = (11f * tokens.fontScale).sp,
@@ -188,11 +229,12 @@ private fun WebDevTopBar(
 
             // Huy hiệu đếm lỗi đỏ bấm nhanh sang Nhật ký lỗi
             if (state.errorCount > 0) {
+                Spacer(Modifier.width(8.dp))
                 Surface(
                     onClick = { actions.onSelectTab(WebDevTab.ERRORS) },
                     shape = tokens.chipShape,
                     color = tokens.colors.error.copy(alpha = 0.18f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, tokens.colors.error),
+                    border = BorderStroke(1.25.dp, tokens.colors.error),
                     modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 ) {
                     Row(
@@ -310,7 +352,15 @@ private fun WebDevPreviewStage(
                 .width(fittedW)
                 .height(fittedH)
                 .clip(tokens.cardShape)
-                .border(tokens.borderWidth.coerceAtLeast(1.dp), tokens.borderColor, tokens.cardShape)
+                .fantasyOrnamentFrame(
+                    variant = tokens.frameVariant,
+                    borderStyle = tokens.config.borderStyle,
+                    outerColor = tokens.goldTrimColor.copy(alpha = 0.65f),
+                    innerColor = tokens.innerBorderColor,
+                    goldTrim = tokens.goldTrimColor,
+                    cornerRadius = tokens.cornerRadius,
+                    borderWidth = tokens.borderWidth.coerceAtLeast(1.dp)
+                )
         }
 
         Box(
@@ -323,8 +373,8 @@ private fun WebDevPreviewStage(
 
             if (state.showAlignmentGrid) {
                 AlignmentGridOverlay(
-                    lineColor = tokens.colors.accent.copy(alpha = 0.24f),
-                    majorLineColor = tokens.colors.accent.copy(alpha = 0.45f),
+                    lineColor = tokens.goldTrimColor.copy(alpha = 0.22f),
+                    majorLineColor = tokens.goldTrimColor.copy(alpha = 0.45f),
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -416,7 +466,7 @@ private fun WebDevSourceTab(
                     Row {
                         Text(
                             text = "%4d  ".format(idx + 1),
-                            color = tokens.colors.onSurfaceMuted.copy(alpha = 0.65f),
+                            color = tokens.goldTrimColor.copy(alpha = 0.70f),
                             fontFamily = tokens.codeFontFamily,
                             fontSize = (12f * tokens.fontScale).sp
                         )
@@ -547,7 +597,14 @@ private fun WebDevOneHandToolbar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(tokens.cardSurface)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        tokens.cardSurface,
+                        tokens.colors.background
+                    )
+                )
+            )
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -592,12 +649,12 @@ private fun WebDevOneHandToolbar(
                 onClick = actions::onToggleAlignmentGrid
             )
 
-            // Cụm Zoom (- / % / +) với nút 48dp
+            // Cụm Zoom (- / % / +) với nút 48dp viền vàng mảnh
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .clip(tokens.chipShape)
-                    .background(tokens.elevatedCardSurface.copy(alpha = 0.7f))
+                    .background(tokens.elevatedCardSurface.copy(alpha = 0.72f))
                     .border(1.dp, tokens.hairlineDividerColor, tokens.chipShape)
             ) {
                 IconButton(
@@ -612,7 +669,7 @@ private fun WebDevOneHandToolbar(
                 }
                 Text(
                     text = "${state.zoomPercent}%",
-                    color = tokens.colors.accent,
+                    color = tokens.goldTrimColor,
                     fontFamily = tokens.codeFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = (12.5f * tokens.fontScale).sp,
@@ -661,7 +718,7 @@ private fun EmptyStateCard(title: String, description: String) {
                 color = tokens.colors.onSurface,
                 fontFamily = tokens.displayFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = (15f * tokens.fontScale).sp
+                fontSize = (15.5f * tokens.fontScale).sp
             )
             Spacer(Modifier.height(6.dp))
             Text(
@@ -687,7 +744,7 @@ private fun DefaultPreviewPlaceholder(modifier: Modifier = Modifier) {
             Icon(
                 imageVector = Icons.Rounded.ScreenRotation,
                 contentDescription = null,
-                tint = tokens.colors.accent,
+                tint = tokens.goldTrimColor,
                 modifier = Modifier.size(32.dp)
             )
             Spacer(Modifier.height(10.dp))
@@ -703,7 +760,7 @@ private fun DefaultPreviewPlaceholder(modifier: Modifier = Modifier) {
 
 /** Định dạng gọn gàng toàn bộ nhật ký lỗi để người dùng dán 1 chạm vào khung chat AI. */
 fun formatErrorsForAi(state: WebDevUiState): String = buildString {
-    appendLine("### Báo cáo lỗi từ WebDevStudio")
+    appendLine("### Báo cáo lỗi từ Phòng Nghiên Cứu Ma Pháp (WebDevStudio)")
     if (!state.targetName.isNullOrBlank()) appendLine("- Dự án: ${state.targetName}")
     if (!state.activeUrl.isNullOrBlank()) appendLine("- Địa chỉ: ${state.activeUrl}")
     appendLine("- Tổng số lỗi: ${state.errors.size}")
