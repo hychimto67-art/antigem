@@ -55,7 +55,7 @@ private object GifMovies {
 @Composable
 fun Modifier.animeGifWallpaper(): Modifier {
     val path = ChatWallpaper.gifPath ?: return this
-    val paused = ChatWallpaper.isPaused
+    val paused = ChatWallpaper.isPaused || ChatWallpaper.motionReduced
     val movie by produceState<Movie?>(initialValue = null, key1 = path) {
         value = GifMovies.load(path)
     }

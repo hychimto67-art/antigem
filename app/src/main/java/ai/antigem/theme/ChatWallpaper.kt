@@ -90,6 +90,9 @@ object ChatWallpaper {
     /** True while the keyboard or a WebView is active: animated backgrounds freeze but keep their current frame. */
     var isPaused by mutableStateOf(false)
         private set
+    /** Settings → Giao diện → Giảm hiệu ứng: GIF backgrounds stay on their first frame to save battery. */
+    var motionReduced by mutableStateOf(false)
+        private set
     /** The picture of the custom theme with this id (only the theme on screen is kept). */
     private var themeImage by mutableStateOf<Pair<String, WallpaperImage>?>(null)
     private var themeImageLoading: String? = null
@@ -286,6 +289,11 @@ object ChatWallpaper {
     /** Keyboard / WebView active: freeze GIF animation (the frame stays; drawing stops). */
     fun setGifPaused(paused: Boolean) {
         if (isPaused != paused) isPaused = paused
+    }
+
+    /** Reduce-motion setting: keeps GIF backgrounds still even when the keyboard/WebView are closed. */
+    fun setMotionReduced(reduced: Boolean) {
+        if (motionReduced != reduced) motionReduced = reduced
     }
 
     private fun reloadUserPicture() {

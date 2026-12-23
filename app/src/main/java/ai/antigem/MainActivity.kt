@@ -1254,34 +1254,6 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
 
-                                // Anime Studio chibi mascot: in-app Compose overlay (never SYSTEM_ALERT_WINDOW), drag to move,
-                                // auto-shifts above the IME, poses follow ChibiStateCoordinator's StateFlow mapping.
-                                run {
-                                    val animeState by ai.antigem.theme.AnimeThemeEngine.state.collectAsState()
-                                    val chibiScope = rememberCoroutineScope()
-                                    val chibiFlow = remember(chatViewModel) {
-                                        ai.antigem.ui.anime.ChibiStateCoordinator.observe(
-                                            chibiScope,
-                                            chatViewModel.activeAgent,
-                                            chatViewModel.isStreaming,
-                                            chatViewModel.isCurrentChatActivelyRunning,
-                                            chatViewModel.conversationError
-                                        )
-                                    }
-                                    val chibiState by chibiFlow.collectAsState()
-                                    ai.antigem.ui.anime.ChibiOverlay(
-                                        state = chibiState,
-                                        enabled = animeState.chibiEnabled,
-                                        quickActions = animeState.chibiQuick,
-                                        onOpenStudio = {
-                                            chatViewModel.requestViewMode("CHAT")
-                                            chatViewModel.requestSettingsSection("ANIME_STUDIO")
-                                        },
-                                        onToggleWebStudio = { ai.antigem.ui.webstudio.WebDevStudioState.toggle() },
-                                        onHide = { ai.antigem.theme.AnimeThemeEngine.setChibiEnabled(false) }
-                                    )
-                                }
-
                                 // Mobile Web Dev Studio: in-app split/floating WebView host (no new Activity; chat stays alive)
                                 ai.antigem.ui.webstudio.WebDevStudioHost()
 

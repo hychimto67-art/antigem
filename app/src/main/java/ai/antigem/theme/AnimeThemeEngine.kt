@@ -102,9 +102,7 @@ data class AnimeThemeState(
     val tokens: AnimeThemeTokens = AnimeThemeTokens(),
     val busy: Boolean = false,
     val message: String? = null,
-    val chibiEnabled: Boolean = true,
     val sfxMuted: Boolean = false,
-    val chibiQuick: List<String> = listOf("studio", "webstudio", "hide"),
 )
 
 enum class VaultKind { BACKGROUND, UI_FONT, CODE_FONT, SFX_DONE, SFX_ERROR }
@@ -161,10 +159,7 @@ object AnimeThemeEngine {
             fontScale = p.getFloat("font_scale", 1f).coerceIn(0.8f, 1.4f),
             dark = dark,
             tokens = tokensOf(accent, codeBg, codeText, dark),
-            chibiEnabled = p.getBoolean("chibi_enabled", true),
             sfxMuted = p.getBoolean("sfx_muted", false),
-            chibiQuick = p.getString("chibi_quick", "studio,webstudio,hide").orEmpty()
-                .split(',').filter { it.isNotBlank() }.ifEmpty { listOf("studio", "webstudio", "hide") },
         )
         _state.value = state
         scope.launch {
@@ -430,19 +425,8 @@ object AnimeThemeEngine {
         scope.launch { withContext(Dispatchers.Main) { runCatching { ChatWallpaper.changeScrim(v) } } }
     }
 
-    fun setChibiEnabled(on: Boolean) {
-        update { it.copy(chibiEnabled = on) }
-        persist()
-    }
-
     fun setSfxMuted(muted: Boolean) {
         update { it.copy(sfxMuted = muted) }
-        persist()
-    }
-
-    fun setChibiQuick(keys: List<String>) {
-        val clean = keys.filter { it in setOf("studio", "webstudio", "hide") }.distinct()
-        update { it.copy(chibiQuick = clean) }
         persist()
     }
 
@@ -655,9 +639,7 @@ object AnimeThemeEngine {
             .putString("ui_font", s.uiFontPath?.let { File(it).name })
             .putString("code_font", s.codeFontPath?.let { File(it).name })
             .putFloat("font_scale", s.fontScale)
-            .putBoolean("chibi_enabled", s.chibiEnabled)
             .putBoolean("sfx_muted", s.sfxMuted)
-            .putString("chibi_quick", s.chibiQuick.joinToString(","))
             .apply()
     }
 
