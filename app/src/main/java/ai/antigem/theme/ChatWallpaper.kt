@@ -292,6 +292,7 @@ object ChatWallpaper {
     }
 
     /** Reduce-motion setting: keeps GIF backgrounds still even when the keyboard/WebView are closed. */
+    @JvmName(\"applyMotionReduced\")
     fun setMotionReduced(reduced: Boolean) {
         if (motionReduced != reduced) motionReduced = reduced
     }

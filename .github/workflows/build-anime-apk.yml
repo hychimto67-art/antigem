@@ -38,8 +38,8 @@ jobs:
           chmod +x gradlew
           # The app module is large: give Gradle + the Kotlin compiler enough heap to finish diagnostics on CI runners
           ./gradlew assembleDebug --no-daemon \
-            -Dorg.gradle.jvmargs="-Xmx6g -XX:+UseG1GC -Dfile.encoding=UTF-8" \
-            -Pkotlin.daemon.jvmargs="-Xmx4g -XX:+UseG1GC"
+            -Dorg.gradle.jvmargs="-Xmx3g -XX:+UseG1GC -Dfile.encoding=UTF-8" \
+            -Pkotlin.daemon.jvmargs="-Xmx8g -XX:+UseG1GC"
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/*.apk AntiGem-Anime-Studio.apk
