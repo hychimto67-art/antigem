@@ -25,7 +25,7 @@ import java.io.File
  * A picture ready to draw behind the chat: the tiny copy for the soft look (always), the sharp picture (only while
  * Soften is off: it is the big one in memory, about 10 MB) and the picture's average colour (for [ChatWallpaper.minFade]).
  */
-class WallpaperImage(val sharp: ImageBitmap?, val soft: ImageBitmap, val average: Color)
+class WallpaperImage(val sharp: ImageBitmap?, val soft: ImageBitmap, val average: Color, val blurred: ImageBitmap? = null)
 
 /**
  * What shows behind the chat, the sidebar and the terminal (Settings → Themes): the theme's own wallpaper (a drawn one,
@@ -45,6 +45,10 @@ object ChatWallpaper {
     private const val KEY_FADE = "chat_wallpaper_fade"
     private const val KEY_BLUR = "chat_wallpaper_blur"
     private const val KEY_TERMINAL = "chat_wallpaper_terminal"
+    private const val KEY_GIF = "anime_gif_path"
+    private const val KEY_BLUR_RADIUS = "anime_blur_radius"
+    private const val KEY_SURFACE_OPACITY = "anime_surface_opacity"
+    private const val KEY_SCRIM = "anime_scrim_alpha"
     private const val FILE = "chat_wallpaper.jpg"
     private const val THEME_DIR = "theme_wallpapers"
     /** The tiny copy for the soft look: this many times smaller than the picture. */
@@ -71,6 +75,21 @@ object ChatWallpaper {
     /** The user's picture; null while none is set or it is loading. */
     var userImage by mutableStateOf<WallpaperImage?>(null)
         private set
+    /** Local Vault animated GIF background (when set, drawn animated over the first-frame fallback). */
+    var gifPath by mutableStateOf<String?>(null)
+        private set
+    /** Static blur radius in dp (0 = sharp/soft setting only); cached as a tiny blurred copy in [WallpaperImage.blurred]. */
+    var blurRadius by mutableFloatStateOf(0f)
+        private set
+    /** Opacity of panels over the wallpaper (0.2..1). */
+    var surfaceOpacity by mutableFloatStateOf(1f)
+        private set
+    /** Extra scrim over the picture so text keeps contrast on busy anime art (0..0.85). */
+    var scrimAlpha by mutableFloatStateOf(0f)
+        private set
+    /** True while the keyboard or a WebView is active: animated backgrounds freeze but keep their current frame. */
+    var isPaused by mutableStateOf(false)
+        private set
     /** The picture of the custom theme with this id (only the theme on screen is kept). */
     private var themeImage by mutableStateOf<Pair<String, WallpaperImage>?>(null)
     private var themeImageLoading: String? = null
@@ -86,6 +105,10 @@ object ChatWallpaper {
         fade = p.getFloat(KEY_FADE, 0.55f).coerceIn(0f, 0.95f)
         soften = p.getBoolean(KEY_BLUR, true)
         inTerminal = p.getBoolean(KEY_TERMINAL, true)
+        gifPath = p.getString(KEY_GIF, null)?.takeIf { java.io.File(it).isFile }
+        blurRadius = p.getFloat(KEY_BLUR_RADIUS, 0f).coerceIn(0f, 24f)
+        surfaceOpacity = p.getFloat(KEY_SURFACE_OPACITY, 1f).coerceIn(0.2f, 1f)
+        scrimAlpha = p.getFloat(KEY_SCRIM, 0f).coerceIn(0f, 0.85f)
         if (mode == Mode.PICTURE) scope.launch { loadUser() }
     }
 
@@ -108,11 +131,17 @@ object ChatWallpaper {
             if (half !== bmp && half !== small) half.recycle()
             val avg = averageOf(small)
             // the sharp picture stays only when it is drawn (Soften off); otherwise it is let go here
+            val blurred = if (blurRadius > 0f) try {
+                val factor = 6f + blurRadius
+                val bw = (bmp.width / factor).toInt().coerceAtLeast(8)
+                val bh = (bmp.height / factor).toInt().coerceAtLeast(8)
+                Bitmap.createScaledBitmap(bmp, bw, bh, true).asImageBitmap()
+            } catch (_: Throwable) { null } else null
             val sharp = if (keepSharp) bmp.asImageBitmap() else {
                 if (bmp !== small) bmp.recycle()
                 null
             }
-            WallpaperImage(sharp, small.asImageBitmap(), avg)
+            WallpaperImage(sharp, small.asImageBitmap(), avg, blurred)
         } catch (_: Throwable) {
             // OutOfMemoryError included: no wallpaper beats a crash
             null
@@ -171,8 +200,100 @@ object ChatWallpaper {
         if (!saveFrom(context, uri, f)) return false
         val img = readImage(f, keepSharp = !soften) ?: return false
         userImage = img
+        gifPath = null
+        sp?.edit()?.putString(KEY_GIF, null)?.apply()
         select(Mode.PICTURE)
         return true
+    }
+
+    /**
+     * Uses a Local Vault background [source] as the wallpaper. A static picture goes through the same JPEG store as
+     * [setPicture]; a GIF keeps its file path for the animated layer and stores its first frame as the static fallback.
+     */
+    suspend fun setAnimeBackground(source: File, isGif: Boolean): Boolean {
+        if (appContext == null || !source.isFile) return false
+        val target = userFile() ?: return false
+        if (isGif) {
+            val saved = withContext(Dispatchers.IO) {
+                try {
+                    target.parentFile?.mkdirs()
+                    val bmp = BitmapFactory.decodeFile(source.absolutePath) ?: return@withContext false
+                    try {
+                        val tmp = File(target.parentFile, target.name + ".tmp")
+                        tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+                        tmp.renameTo(target) || run { target.delete(); tmp.renameTo(target) }
+                    } finally {
+                        bmp.recycle()
+                    }
+                } catch (_: Throwable) {
+                    false
+                }
+            }
+            gifPath = source.absolutePath
+            sp?.edit()?.putString(KEY_GIF, gifPath)?.apply()
+            if (saved) readImage(target, keepSharp = !soften)?.let { userImage = it }
+            select(Mode.PICTURE)
+            return true
+        }
+        val img = withContext(Dispatchers.IO) {
+            try {
+                val bmp = BitmapFactory.decodeFile(source.absolutePath) ?: return@withContext null
+                val saved = try {
+                    target.parentFile?.mkdirs()
+                    val tmp = File(target.parentFile, target.name + ".tmp")
+                    tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+                    tmp.renameTo(target) || run { target.delete(); tmp.renameTo(target) }
+                } catch (_: Throwable) {
+                    false
+                } finally {
+                    bmp.recycle()
+                }
+                if (saved) readImage(target, keepSharp = !soften) else null
+            } catch (_: Throwable) {
+                null
+            }
+        } ?: return false
+        userImage = img
+        gifPath = null
+        sp?.edit()?.putString(KEY_GIF, null)?.apply()
+        select(Mode.PICTURE)
+        return true
+    }
+
+    /** Back to the theme's own look (the Local Vault background is left in the vault files). */
+    fun clearAnimeBackground() {
+        gifPath = null
+        sp?.edit()?.putString(KEY_GIF, null)?.apply()
+        if (mode == Mode.PICTURE) select(Mode.THEME)
+    }
+
+    fun changeBlur(dp: Float) {
+        blurRadius = dp.coerceIn(0f, 24f)
+        sp?.edit()?.putFloat(KEY_BLUR_RADIUS, blurRadius)?.apply()
+        reloadUserPicture()
+    }
+
+    fun changeSurfaceOpacity(f: Float) {
+        surfaceOpacity = f.coerceIn(0.2f, 1f)
+        sp?.edit()?.putFloat(KEY_SURFACE_OPACITY, surfaceOpacity)?.apply()
+    }
+
+    fun changeScrim(f: Float) {
+        scrimAlpha = f.coerceIn(0f, 0.85f)
+        sp?.edit()?.putFloat(KEY_SCRIM, scrimAlpha)?.apply()
+    }
+
+    /** Keyboard / WebView active: freeze GIF animation (the frame stays; drawing stops). */
+    fun setPaused(paused: Boolean) {
+        if (isPaused != paused) isPaused = paused
+    }
+
+    private fun reloadUserPicture() {
+        if (mode == Mode.PICTURE && userImage != null) {
+            scope.launch { userFile()?.let { f -> readImage(f, keepSharp = !soften)?.let { userImage = it } } }
+        }
+        themeImage = null
+        themeImageLoading = null
     }
 
     // ------------------------------------------------------------------------------------------------ theme pictures
@@ -353,7 +474,7 @@ object ChatWallpaper {
     }
 
     /** Whether the user's picture is set and loaded (what's drawn when the mode is [Mode.PICTURE]). */
-    val pictureReady: Boolean get() = userImage != null
+    val pictureReady: Boolean get() = userImage != null || gifPath != null
 
     /**
      * The thinnest fade that keeps [text] readable on [image] under a layer of [bg]: the text against the picture's

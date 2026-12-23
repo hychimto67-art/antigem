@@ -3090,6 +3090,7 @@ fun ChatScreen(
                                 // iOS-style vertical bounce at the top and bottom (also for a short chat that cannot scroll);
                                 // only this list: code blocks and other sideways scrollers keep Android's own edge effect
                                 val chatBounce = ai.antigem.ui.components.rememberBouncyLazyScroll(listState)
+                                val imeDismissOnScroll = ai.antigem.ui.components.rememberDismissImeOnScroll()
                                 FeedSelectionLayer(
                                     state = feedSelection,
                                     listState = listState,
@@ -3097,7 +3098,7 @@ fun ChatScreen(
                                 ) {
                                 LazyColumn(
                                     state = listState,
-                                    modifier = Modifier.fillMaxSize().then(chatBounce.modifier),
+                                    modifier = Modifier.fillMaxSize().then(chatBounce.modifier).then(imeDismissOnScroll),
                                     contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
                                     userScrollEnabled = chatBounce.userScrollEnabled,
                                     overscrollEffect = chatBounce.overscrollEffect

@@ -120,6 +120,8 @@ import ai.antigem.ui.components.talkBackFocusMark
 enum class SettingsSection(private val titleText: () -> String, private val subtitleText: () -> String) {
     MAIN({ L.settings.dialog.settingsPreferences }, { L.settings.dialog.configureYourAntigemExperience }),
     THEMES({ L.common.themes }, { L.settings.dialog.lightAndDarkModeAndThe }),
+    /** Anime Studio: Local Vault backgrounds/GIF/fonts, palette with contrast floor and saved presets. */
+    ANIME_STUDIO({ L.animeStudio.title }, { L.animeStudio.subtitle }),
     LANGUAGE({ L.common.language }, { L.settings.dialog.theAppsLanguageYourOwnTranslations }),
     /** The texts of one language (which one: the dialog's languageTextsId). */
     LANGUAGE_TEXTS({ L.settings.dialog.languageTexts }, { L.settings.dialog.everyTextOfTheAppWith }),
@@ -806,6 +808,8 @@ fun SettingsDialog(
                         PetEditScreen(ai.antigem.ui.components.pet.PetKind.of(petEditId))
                     }
 
+                    SettingsSection.ANIME_STUDIO -> AnimeStudioPage(cardBg = cardBg, cardBorder = cardBorder)
+
                     SettingsSection.THEMES -> ThemesSubScreen(
                         themeMode = themeMode,
                         cardBg = cardBg,
@@ -1367,6 +1371,10 @@ private fun MainSettingsMenu(
         groups = listOf(
             listOf(
                 row(SettingsSection.THEMES, Icons.Outlined.Palette, c.accentPink, ai.antigem.theme.ThemeManager.current.name),
+                SettingsRowItem(Icons.Outlined.AutoAwesome, c.accentAlt, SettingsSection.ANIME_STUDIO.title,
+                    if (ai.antigem.theme.AnimeThemeEngine.state.value.backgroundFile != null) L.common.on else null,
+                    modifier = Modifier.searchableSetting(SettingsSection.ANIME_STUDIO, L.animeStudio.title)
+                ) { onNavigate(SettingsSection.ANIME_STUDIO) },
                 row(SettingsSection.LANGUAGE, Icons.Outlined.Translate, c.accentTeal,
                     ai.antigem.i18n.LanguageManager.currentId.let { id -> ai.antigem.i18n.LanguageManager.languages.firstOrNull { it.id == id }?.name ?: if (id == ai.antigem.i18n.LanguageManager.ENGLISH) L.settings.dialog.english else id }),
                 row(SettingsSection.APPEARANCE, Icons.Outlined.Tune, c.accentAlt),

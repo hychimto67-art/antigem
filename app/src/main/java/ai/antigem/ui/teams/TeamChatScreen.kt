@@ -582,6 +582,7 @@ fun TeamChatContent(
     val speaking = speakingMap[chatId]?.let { TeamCore.member(it) }
     val queued = queuedMap[chatId].orEmpty()
     val listState = rememberLazyListState()
+    val imeDismissOnScroll = ai.antigem.ui.components.rememberDismissImeOnScroll()
     var input by remember(chatId) { mutableStateOf(TextFieldValue()) }
     val text = input.text
     val focus = remember { FocusRequester() }
@@ -629,7 +630,7 @@ fun TeamChatContent(
 
         // Message list / polished empty state
         LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.weight(1f).fillMaxWidth().then(imeDismissOnScroll),
             state = listState,
             contentPadding = PaddingValues(top = 10.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)

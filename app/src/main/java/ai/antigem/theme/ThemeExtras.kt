@@ -119,7 +119,11 @@ fun hasThemeWallpaper(): Boolean = when (ChatWallpaper.mode) {
  * wallpaper is drawn behind the whole screen ([themeWallpaper]), else the theme's background.
  */
 @Composable
-fun chatPartBackground(): Color = if (hasThemeWallpaper()) Color.Transparent else MaterialTheme.colorScheme.background
+fun chatPartBackground(): Color = if (hasThemeWallpaper()) {
+    // Anime Studio "surface opacity": lower values let the background show through bars/panels; 1 keeps them clear.
+    val opacity = ChatWallpaper.surfaceOpacity
+    if (opacity < 0.999f) MaterialTheme.colorScheme.background.copy(alpha = opacity) else Color.Transparent
+} else MaterialTheme.colorScheme.background
 
 /**
  * The wallpaper behind the whole chat screen: the user's picture under its fade, or the theme's drawn art on its
@@ -133,6 +137,8 @@ fun chatPartBackground(): Color = if (hasThemeWallpaper()) Color.Transparent els
  */
 @Composable
 fun Modifier.themeWallpaper(): Modifier {
+    // a Local Vault GIF keeps animating here (paused while the keyboard or a WebView is active)
+    if (ChatWallpaper.mode == ChatWallpaper.Mode.PICTURE && ChatWallpaper.gifPath != null) return animeGifWallpaper()
     // the app window's size: every user of the shared picture asks for this size, so they all share one
     val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     androidx.compose.runtime.SideEffect {
@@ -191,7 +197,7 @@ private fun wallpaper(base: Color, text: Color, artFade: Float, pictureBoost: Fl
     val user = ChatWallpaper.userImage
     val own = ChatWallpaper.themeImageOf(theme)
     val picture: WallpaperImage? = if (mode == ChatWallpaper.Mode.PICTURE && user != null) user else own
-    val image = picture?.let { if (ChatWallpaper.soften || it.sharp == null) it.soft else it.sharp }
+    val image = picture?.let { displayImage(it) }
     val chosenFade = if (picture != null && picture === user) ChatWallpaper.fade else (theme.wallpaperFade ?: 0.5f)
     val fade = if (picture != null) min(0.95f, max(chosenFade + pictureBoost, ChatWallpaper.minFade(picture, base, text, contrast))) else artFade
     val art = if (picture == null) artFor(theme) else null
@@ -396,8 +402,11 @@ fun trimPageWallpaper() = PageWallpaperCache.trim()
  * faded 45 % more toward the background, like the terminal's. One picture for all of them ([sharedWallpaper]).
  */
 @Composable
-fun Modifier.pageWallpaper(dense: Boolean = false): Modifier =
-    if (!hasThemeWallpaper()) this else sharedWallpaper(MaterialTheme.colorScheme.background, if (dense) 0.55f else 1f)
+fun Modifier.pageWallpaper(dense: Boolean = false): Modifier {
+    if (!hasThemeWallpaper()) return this
+    if (!dense && ChatWallpaper.mode == ChatWallpaper.Mode.PICTURE && ChatWallpaper.gifPath != null) return animeGifWallpaper()
+    return sharedWallpaper(MaterialTheme.colorScheme.background, if (dense) 0.55f else 1f)
+}
 
 /** The shared wallpaper picture ([PageWallpaperCache]) on [paint], at [alpha] (below 1: faded toward [paint]). */
 @Composable
@@ -417,7 +426,7 @@ private fun sharedWallpaperKey(): String? {
     val user = ChatWallpaper.userImage
     val own = ChatWallpaper.themeImageOf(theme)
     val picture: WallpaperImage? = if (mode == ChatWallpaper.Mode.PICTURE && user != null) user else own
-    val image = picture?.let { if (ChatWallpaper.soften || it.sharp == null) it.soft else it.sharp }
+    val image = picture?.let { displayImage(it) }
     val chosenFade = if (picture != null && picture === user) ChatWallpaper.fade else (theme.wallpaperFade ?: 0.5f)
     val fade = if (picture != null) {
         runCatching { min(0.95f, max(chosenFade, ChatWallpaper.minFade(picture, base, text, 7f))) }.getOrDefault(chosenFade)
@@ -429,7 +438,7 @@ private fun sharedWallpaperKey(): String? {
     val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     val area = if (published.width > 0 && published.height > 0) published else window
     val key = if ((image == null && art == null) || area.width <= 0 || area.height <= 0) null
-    else "${theme.id}|${theme.wallpaper}|$mode|${System.identityHashCode(image)}|$fade|${base.value}|${area.width}x${area.height}|${density.density}"
+    else "${theme.id}|${theme.wallpaper}|$mode|${System.identityHashCode(image)}|$fade|${base.value}|${area.width}x${area.height}|${density.density}|${ChatWallpaper.blurRadius}|${ChatWallpaper.scrimAlpha}"
     androidx.compose.runtime.LaunchedEffect(key) {
         if (key == null || PageWallpaperCache.image?.first == key) return@LaunchedEffect
         try {
@@ -537,6 +546,14 @@ private fun DrawScope.pictureWallpaper(image: ImageBitmap, base: Color, fade: Fl
         filterQuality = FilterQuality.High
     )
     drawRect(base.copy(alpha = fade))
+    if (ChatWallpaper.scrimAlpha > 0f) drawRect(Color.Black.copy(alpha = ChatWallpaper.scrimAlpha))
+}
+
+/** The picture drawn for [p]: the cached blurred copy when the blur slider is up, else the soft/sharp one. */
+private fun displayImage(p: WallpaperImage): ImageBitmap {
+    val blurred = p.blurred
+    return if (ChatWallpaper.blurRadius > 0f && blurred != null) blurred
+    else if (ChatWallpaper.soften || p.sharp == null) p.soft else p.sharp
 }
 
 /** Starry Night: a faint Milky Way across a navy sky, stars of every size, a few bright ones and a crescent moon. */

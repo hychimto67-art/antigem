@@ -31,11 +31,16 @@
   Green Debug APK before Phase 2.
 
 ## Phase 1 — Anime 2D Theme Engine & Local Vault
-- [ ] Local vault: pick image/GIF/SFX/font from device; store in app-private vault (imported copies, no remote assets).
-- [ ] Background image/GIF + Blur slider (cached static blurred bitmap), surface opacity + text scrim for readability.
-- [ ] Auto color palette extraction from character image (Material Color Utilities / Bitmap sampling) with contrast floor guard for code/terminal text.
-- [ ] Separate font pickers: UI font + code font + font size scale.
-- [ ] Save / load / switch theme presets as local JSON files.
+- [x] Local vault: pick image/GIF/SFX/font from device; store in app-private vault (imported copies, no remote assets).
+- [x] Background image/GIF + Blur slider (cached static blurred bitmap), surface opacity + text scrim for readability.
+- [x] Auto color palette extraction from character image (Bitmap sampling + WCAG contrast guard >= 4.5:1 for code/terminal text) mapped into `ThemeManager` custom theme.
+- [x] Separate font pickers: UI font + code font + font size scale (`LocalAnimeCodeFont` in CodeBlock).
+- [x] Save / load / switch/import/delete theme presets as local JSON files.
+- [x] `@Immutable` tokens + `LocalAnimeTheme` provided in `GeminiTheme`; all vault/palette/decode IO on `Dispatchers.IO`, state via `StateFlow`.
+- [x] `ChatWallpaper` extended in place: GIF (Movie animated layer), cached blurred copy, scrim, surface opacity, `isPaused` auto-paused by IME / WebView.
+
+## Cross-phase UX (requested 2026-12-23)
+- [x] Scroll-to-dismiss IME on Chat and Team Chat lists: `rememberDismissImeOnScroll()` uses `nestedScroll` + `NestedScrollSource.UserInput` only, 10dp threshold, once per gesture, checks `WindowInsets.ime.getBottom() > 0`, calls keyboard hide + clearFocus, returns Offset.Zero (never consumes).
 
 ## Phase 2 — 2-Second Icon/Name Studio, Chibi & Personalization
 - [ ] Home-screen shortcut in 2 seconds via `ShortcutManagerCompat.requestPinShortcut` with free image + crop + free label.

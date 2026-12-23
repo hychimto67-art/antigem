@@ -128,7 +128,7 @@ private fun PreviewLinkDialog(url: String?, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(L.components.codeBlock.openLink) },
-        text = { Text(url, fontFamily = FontFamily.Monospace, fontSize = 12.sp) },
+        text = { Text(url, fontFamily = ai.antigem.theme.LocalAnimeCodeFont.current ?: FontFamily.Monospace, fontSize = 12.sp) },
         confirmButton = {
             TextButton(onClick = {
                 onDismiss()
@@ -471,7 +471,7 @@ fun CodeBlock(
                 val codeText: @Composable () -> Unit = {
                     Text(
                         text = displayText,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = ai.antigem.theme.LocalAnimeCodeFont.current ?: FontFamily.Monospace,
                         fontSize = 12.5.sp,
                         lineHeight = 19.sp,
                         softWrap = false,
@@ -682,7 +682,7 @@ fun CodeBlock(
                             // Line numbers gutter
                             Text(
                                 text = lineNumbersText,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = ai.antigem.theme.LocalAnimeCodeFont.current ?: FontFamily.Monospace,
                                 fontSize = 12.5.sp,
                                 lineHeight = 20.sp,
                                 color = ai.antigem.theme.AppColors.editorMuted,
@@ -711,7 +711,7 @@ fun CodeBlock(
                             ) {
                                 Text(
                                     text = cachedCode.fullText,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = ai.antigem.theme.LocalAnimeCodeFont.current ?: FontFamily.Monospace,
                                     fontSize = 12.5.sp,
                                     lineHeight = 20.sp,
                                     softWrap = false

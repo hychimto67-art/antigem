@@ -8,6 +8,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -26,6 +27,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.isSp
+import androidx.compose.ui.unit.sp
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
 @Composable
@@ -133,8 +136,19 @@ fun GeminiTheme(
     val layoutDirection = ai.antigem.i18n.appLayoutDirection(rtl)
     // the theme's font, for the few themes that have one (TEST, see ThemeExtras)
     val themeId = ThemeManager.themeFor(darkTheme).id
-    val typography = androidx.compose.runtime.remember(themeId) { ThemeExtras.typographyFor(themeId) }
+    // Anime Studio: local UI/code fonts, text scale and the 2D cel-HUD tokens (StateFlow from Dispatchers.IO)
+    val animeState by AnimeThemeEngine.state.collectAsState()
+    val animeTypography = androidx.compose.runtime.remember(themeId, animeState.uiFontPath, animeState.fontScale) {
+        val base = ThemeExtras.typographyFor(themeId)
+        animeFontFamily(animeState.uiFontPath)?.let { f ->
+            animeScalingTypography(base, f, animeState.fontScale)
+        } ?: if (animeState.fontScale != 1f) animeScalingTypography(base, null, animeState.fontScale) else base
+    }
+    val typography = animeTypography
+    val animeCodeFont = androidx.compose.runtime.remember(animeState.codeFontPath) { animeFontFamily(animeState.codeFontPath) }
     CompositionLocalProvider(
+        LocalAnimeTheme provides animeState.tokens,
+        LocalAnimeCodeFont provides animeCodeFont,
         LocalIsDarkTheme provides darkTheme,
         ai.antigem.i18n.LocalLanguageVersion provides languageVersion,
         androidx.compose.ui.platform.LocalClipboard provides safeClipboard,
@@ -146,4 +160,38 @@ fun GeminiTheme(
             content = content
         )
     }
+}
+
+
+/** A local TTF/OTF file from the Anime Studio vault as a Compose font family; null when missing or unreadable. */
+fun animeFontFamily(path: String?): androidx.compose.ui.text.font.FontFamily? {
+    if (path.isNullOrBlank()) return null
+    return runCatching {
+        val file = java.io.File(path)
+        if (!file.isFile) return@runCatching null
+        androidx.compose.ui.text.font.FontFamily(android.graphics.Typeface.createFromFile(file))
+    }.getOrNull()
+}
+
+/** Material [Typography] in the anime UI font (when any) with every text style scaled by [scale]. */
+fun animeScalingTypography(
+    base: androidx.compose.material3.Typography,
+    family: androidx.compose.ui.text.font.FontFamily?,
+    scale: Float,
+): androidx.compose.material3.Typography {
+    fun androidx.compose.ui.text.TextStyle.fix(): androidx.compose.ui.text.TextStyle {
+        var t = if (family != null) copy(fontFamily = family) else this
+        if (scale != 1f) {
+            if (t.fontSize.isSp) t = t.copy(fontSize = (t.fontSize.value * scale).sp)
+            if (t.lineHeight.isSp) t = t.copy(lineHeight = (t.lineHeight.value * scale).sp)
+        }
+        return t
+    }
+    return base.copy(
+        displayLarge = base.displayLarge.fix(), displayMedium = base.displayMedium.fix(), displaySmall = base.displaySmall.fix(),
+        headlineLarge = base.headlineLarge.fix(), headlineMedium = base.headlineMedium.fix(), headlineSmall = base.headlineSmall.fix(),
+        titleLarge = base.titleLarge.fix(), titleMedium = base.titleMedium.fix(), titleSmall = base.titleSmall.fix(),
+        bodyLarge = base.bodyLarge.fix(), bodyMedium = base.bodyMedium.fix(), bodySmall = base.bodySmall.fix(),
+        labelLarge = base.labelLarge.fix(), labelMedium = base.labelMedium.fix(), labelSmall = base.labelSmall.fix(),
+    )
 }

@@ -555,6 +555,14 @@ class MainActivity : ComponentActivity() {
                         val focusCoordinator = remember { ai.antigem.ui.components.AppFocusCoordinator() }
                         val density = androidx.compose.ui.platform.LocalDensity.current
                         val imeInsets = androidx.compose.foundation.layout.WindowInsets.ime
+                        // Background GIFs freeze while the keyboard or a WebView is active (60fps budget stays with the user)
+                        val imeOpen = imeInsets.getBottom(density) > 0
+                        val webViewActive = ai.antigem.theme.AnimePauseBus.webViewActive.value
+                        androidx.compose.runtime.SideEffect {
+                            ai.antigem.theme.ChatWallpaper.setPaused(
+                                imeOpen || webViewActive || currentViewMode == AppViewMode.BROWSER
+                            )
+                        }
 
                         var previousModeForFocus by remember { mutableStateOf(currentViewMode) }
 
