@@ -3,15 +3,37 @@
 ## Phase 0 — Repo Audit & Gate 1
 - [x] Scan repo for UI framework and exact file paths (main UI, Browser/WebView, chat + image attachments, terminal/dev server, AI state).
 - [x] Fill `NEON_BRIEF.md` with real paths (must stay under 70 lines).
-- [x] Configure side-by-side APK (`applicationId` suffix `.anime`, app name `AntiGem Anime`, no `sharedUserId`, dynamic authorities/permissions).
+- [x] Configure side-by-side APK (`applicationId = com.anigem`, 10 bytes, no debug suffix, app name `AntiGem Anime`, no `sharedUserId`, dynamic authorities/permissions).
 - [x] Add `.github/workflows/build-anime-apk.yml` (debug build + artifact `AntiGem-Anime-Studio`).
 - [x] Commit setup locally on `feat/anime-web-studio` (no push).
-- [ ] STOP at Gate 1: Neon reviews `NEON_BRIEF.md` and answers the 3 architecture questions (< 30 lines).
+- [x] Gate 1: Neon reviewed `NEON_BRIEF.md` and approved the architecture.
+
+### Gate 1 decisions (locked with reviewer)
+- **applicationId**: `com.anigem` for debug + release (10 bytes = `com.termux`, no suffix). Every new
+  FileProvider authority, custom permission, internal intent action and `ShortcutManagerCompat` usage
+  MUST use `${applicationId}` / `BuildConfig.APPLICATION_ID` (never hardcode `ai.antigem` or `com.termux`).
+- **Theme**: add `AnimeThemeEngine` wrapper (local vault JSON presets, palette extraction with contrast
+  floor >= 4.5:1) and map down into `ThemeManager`/`ThemeColors` so `ThemeTerminal`/old UI stays intact.
+  Extend `ChatWallpaper` in place for GIF + cached static blurred bitmap + scrim + `isPaused` (pause when
+  keyboard/WebView is active). Mark tokens `@Immutable`, expose via `LocalAnimeTheme` in `AppTheme`;
+  load JSON/images/GIF off main thread (`Dispatchers.IO`) through `StateFlow`.
+- **Split WebView**: reuse `BrowserSessionManager` (`ensureWebViewAttached` + offline `ErudaHelper`) with a
+  dedicated studio session key instead of a new `StudioWebView`. Host inside `MainScreen` (no new Activity).
+  Use `movableContentOf`; detach old parent before reattaching the WebView.
+- **Chibi**: standalone `ChibiStateCoordinator` (StateFlows from `ChatViewModel` `isStreaming` /
+  `isCurrentChatActivelyRunning`, `AgentKind`, `AgentChatBackend` success/error -> `IDLE/THINKING/CODING/
+  SUCCESS/ERROR`). No `SYSTEM_ALERT_WINDOW`; in-app Compose overlay in outermost `Box` of `MainScreen`,
+  drag via `pointerInput`, avoid keyboard via `WindowInsets.ime`, pause GIF on typing/WebView.
+- **Phase 1 scope**: `AnimeThemeEngine` + local vault JSON + contrast floor + `LocalAnimeTheme` in
+  `Theme.kt` + extended `ChatWallpaper` (GIF/blur cache/scrim/auto-pause) + Settings Anime Studio UI
+  (pick image/GIF/font/SFX, import preset). Every new string in `app/src/main/assets/i18n/en.json`,
+  every Settings row wrapped in `searchableSetting(SettingsSection.X, L...)`, touch targets >= 44dp.
+  Green Debug APK before Phase 2.
 
 ## Phase 1 — Anime 2D Theme Engine & Local Vault
 - [ ] Local vault: pick image/GIF/SFX/font from device; store in app-private vault (imported copies, no remote assets).
 - [ ] Background image/GIF + Blur slider (cached static blurred bitmap), surface opacity + text scrim for readability.
-- [ ] Auto color palette extraction from character image (Palette / Material Color Utilities) with contrast floor guard for code/terminal text.
+- [ ] Auto color palette extraction from character image (Material Color Utilities / Bitmap sampling) with contrast floor guard for code/terminal text.
 - [ ] Separate font pickers: UI font + code font + font size scale.
 - [ ] Save / load / switch theme presets as local JSON files.
 
