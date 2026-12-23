@@ -201,16 +201,16 @@ android {
     // release (com.anigem) 1236/1237/8767, debug 1238/1239/8768
     buildTypes {
         debug {
-            buildConfigField("int", "BRIDGE_PORT", "1238")
-            buildConfigField("int", "HUB_PORT", "1239")
-            buildConfigField("int", "BROWSER_MCP_PORT", "8768")
+            buildConfigField("int", "BRIDGE_PORT", "1438")
+            buildConfigField("int", "HUB_PORT", "1439")
+            buildConfigField("int", "BROWSER_MCP_PORT", "8968")
             // the Linux bridge for the Ubuntu chroot is packed (see hasChroot)
             buildConfigField("boolean", "HAS_CHROOT", "${hasChroot("debug")}")
         }
         release {
-            buildConfigField("int", "BRIDGE_PORT", "1236")
-            buildConfigField("int", "HUB_PORT", "1237")
-            buildConfigField("int", "BROWSER_MCP_PORT", "8767")
+            buildConfigField("int", "BRIDGE_PORT", "1436")
+            buildConfigField("int", "HUB_PORT", "1437")
+            buildConfigField("int", "BROWSER_MCP_PORT", "8967")
             buildConfigField("boolean", "HAS_CHROOT", "${hasChroot("release")}")
             isMinifyEnabled = true
             isShrinkResources = true
