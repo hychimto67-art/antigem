@@ -9,10 +9,8 @@ import java.io.RandomAccessFile
 
 /**
  * Runs Termux packages in the Native system without proot and without rebuilding them. Termux packages are built
- * for /data/data/com.termux; this app's package name (ai.antigem) has the same length (10 bytes), so every
- * "com.termux" in their files can be rewritten byte for byte: nothing inside a binary moves. Termux scripts then
- * call this app's components by the rewritten names (ai.antigem/ai.antigem.app.TermuxService, ...), which the
- * manifest declares.
+ * for /data/data/com.termux; this app's package name (com.anigem) has the same length (10 bytes), so every
+ * "com.termux" in their files can be rewritten byte for byte: nothing inside a binary moves.
  *
  * - The bootstrap, a rootfs or a restored backup: [relocateTree] after it is extracted. In the home folder only paths
  *   are rewritten (pathsOnly): it holds the user's own files, where a bare "com.termux" (say `package com.termux.foo;`

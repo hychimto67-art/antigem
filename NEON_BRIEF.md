@@ -12,8 +12,8 @@ GIF pause on keyboard/WebView, contrast >= 4.5:1, touch >= 44dp.
 - Kotlin + Jetpack Compose Material3 (`app/build.gradle.kts`); XML resources remain.
 - minSdk 24, targetSdk 28, compileSdk 37; Java 17 compat, jvmToolchain 21.
 - namespace `ai.antigem` (unchanged); package source `ai.antigem.*` (unchanged).
-- applicationId: release `ai.antigem.antigravity.anime`, debug `ai.antigrv.anime`;
-  manifest `${applicationId}` authorities/permissions, no `sharedUserId`; label `AntiGem Anime`.
+- applicationId: `com.anigem` for release and debug (10 bytes = com.termux, TermuxRelocation enabled,
+  no debug applicationIdSuffix); manifest `${applicationId}` authorities/permissions, no `sharedUserId`; label `AntiGem Anime`.
 - CI: `.github/workflows/build-anime-apk.yml` (JDK 21, Go, submodules) -> Debug APK artifact.
 - Build hooks: `preBuild` builds Go bridge + netcap (needs Go/submodules); `generateStrings`
   compiles `app/src/main/assets/i18n/en.json` -> `L.*`; `generateSettingsIndex` requires
