@@ -636,6 +636,7 @@ object AnimeThemeRepository : AnimeThemeRepositoryContract, AnimeThemeActions {
         try {
             context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
                 out.write(content.toByteArray(Charsets.UTF_8))
+                true
             } ?: false
         } catch (t: Throwable) {
             _lastError.value = t.message ?: "Không ghi được tệp"

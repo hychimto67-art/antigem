@@ -1,5 +1,7 @@
 package ai.antigem.ui.theme.anime
 
+import androidx.compose.ui.unit.dp
+
 import ai.antigem.anime.contract.MagicParticleStyle
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
